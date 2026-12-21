@@ -365,7 +365,8 @@ function parseCSVText(text, filename) {
 
         function analyzeData() {
         globalIssues = [];
-            let rowCount = rawData.length;
+            const validRows = rawData.filter(r => !isBlankRow(r));
+        let rowCount = validRows.length;
             let missingFields = 0;
             let invalidEmails = 0;
         let invalidPhones = 0;
@@ -373,12 +374,14 @@ function parseCSVText(text, filename) {
         let invalidDates = 0;
         let ambiguousDates = 0;
             
-            rawData.forEach(row => {
+            validRows.forEach((row, idx) => {
+            const rowNum = idx + 2;
                 let isEmpty = Object.values(row).some(val => !val || val.trim() === '');
                 if (isEmpty) missingFields++;
 
                 Object.keys(row).forEach(key => {
-                    if (key.toLowerCase().includes('email')) {
+                    const value = row[key];
+            if (key.toLowerCase().includes('email')) {
                         let email = row[key];
                         if (email && !isValidEmail(email.trim())) {
                             invalidEmails++;
@@ -443,6 +446,9 @@ function parseCSVText(text, filename) {
             downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
             renderTable(rawData);
+        const errBtn = document.getElementById('downloadErrorBtn');
+        if (errBtn) { errBtn.disabled = false; errBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
+        renderIssues();
         }
 
         cleanBtn.addEventListener('click', () => {
