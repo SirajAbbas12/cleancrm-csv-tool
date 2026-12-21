@@ -42,18 +42,16 @@
       </span>
     </div>
 
-    <div class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-6 text-center bg-slate-950/40 transition-all">
-      <label for="csvFile" class="inline-block cursor-pointer">
-        <input type="file" id="csvFile" accept=".csv" class="hidden">
-        <div class="flex flex-col items-center justify-center space-y-2">
-          <div class="p-3 bg-slate-800 rounded-full text-slate-300">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-          </div>
-          <span class="text-sm font-medium text-indigo-400 underline">Choose CSV File</span>
-          <p class="text-xs text-slate-500">Supports standard CSV files</p>
+    <label for="csvFile" class="block cursor-pointer border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-6 text-center bg-slate-950/40 transition-all">
+      <input type="file" id="csvFile" accept=".csv" class="hidden">
+      <div class="flex flex-col items-center justify-center space-y-2">
+        <div class="p-3 bg-slate-800 rounded-full text-slate-300">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
         </div>
-      </label>
-    </div>
+        <span class="text-sm font-medium text-indigo-400 underline">Choose CSV File</span>
+        <p class="text-xs text-slate-500">Supports standard CSV files</p>
+      </div>
+    </label>
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
       <div id="fileInfo" class="text-xs text-slate-400 italic">No file selected yet.</div>
@@ -89,6 +87,14 @@
       <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
         <p class="text-xs text-slate-400 font-medium">Fully Blank Rows</p>
         <p id="blankRowCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Invalid Phones</p>
+        <p id="invalidPhoneCount" class="text-2xl font-bold text-orange-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Phone Country Mismatch</p>
+        <p id="mismatchPhoneCount" class="text-2xl font-bold text-yellow-400 mt-1">0</p>
       </div>
     </div>
 
@@ -129,9 +135,38 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+const COUNTRY_CODE_MAP = {
+  'united kingdom': '+44', 'uk': '+44',
+  'canada': '+1', 'united states': '+1', 'usa': '+1', 'us': '+1',
+  'australia': '+61', 'ireland': '+353', 'new zealand': '+64',
+  'germany': '+49', 'france': '+33'
+};
+
+function isValidPhone(phone) {
+  const val = String(phone ?? '').trim();
+  if (!val) return true;
+  if (/^n\/a$/i.test(val) || /^unknown$/i.test(val)) return false;
+  const digitsOnly = val.replace(/[^0-9]/g, '');
+  if (digitsOnly.length < 7 || digitsOnly.length > 15) return false;
+  if (!/^[+0-9\s\-()]+$/.test(val)) return false;
+  return true;
+}
+
+function getPhoneCountryMismatch(phone, country) {
+  const val = String(phone ?? '').trim();
+  const ctry = String(country ?? '').trim().toLowerCase();
+  if (!val || !ctry) return false;
+  const expected = COUNTRY_CODE_MAP[ctry];
+  if (!expected) return false;
+  if (!val.startsWith('+')) return false;
+  return !val.startsWith(expected);
+}
+
+
 function normalizeValue(value, header) {
   let result = String(value ?? '').trim().replace(/\s+/g, ' ');
   if (header.toLowerCase().includes('email')) result = result.toLowerCase();
+  if (header.toLowerCase().includes('phone') && result) result = result.replace(/\s+/g, ' ').trim();
   return result;
 }
 
@@ -149,6 +184,8 @@ function analyzeData() {
 
   let missingCells = 0;
   let invalidEmails = 0;
+  let invalidPhones = 0;
+  let mismatchPhones = 0;
   const seen = new Set();
   let duplicates = 0;
 
@@ -158,6 +195,18 @@ function analyzeData() {
       if (!value) missingCells++;
       if (key.toLowerCase().includes('email') && value && !isValidEmail(value)) {
         invalidEmails++;
+      }
+
+      if (key.toLowerCase().includes('phone') && value && !isValidPhone(value)) {
+        invalidPhones++;
+      }
+
+      if (key.toLowerCase().includes('phone') && value && isValidPhone(value)) {
+        const countryKey = headers.find(h => h.toLowerCase().includes('country'));
+        const countryVal = countryKey ? row[countryKey] : '';
+        if (getPhoneCountryMismatch(value, countryVal)) {
+          mismatchPhones++;
+        }
       }
     });
     const rowKey = getRowKey(row);
@@ -172,6 +221,8 @@ function analyzeData() {
   document.getElementById('dupCount').innerText = duplicates;
   document.getElementById('missingCount').innerText = missingCells;
   document.getElementById('invalidEmailCount').innerText = invalidEmails;
+  document.getElementById('invalidPhoneCount').innerText = invalidPhones;
+  document.getElementById('mismatchPhoneCount').innerText = mismatchPhones;
   document.getElementById('blankRowCount').innerText = blankRows;
 
   cleanBtn.disabled = false;
@@ -204,6 +255,16 @@ function renderTable(data) {
       let bgClass = '';
       if (isMissing) bgClass = 'bg-orange-950/20 text-orange-300';
       if (isInvalidEmail) bgClass = 'bg-red-950/20 text-red-300';
+      const isPhoneCol = h.toLowerCase().includes('phone');
+      const isInvalidPhone = isPhoneCol && val && !isValidPhone(String(val).trim());
+      if (isInvalidPhone) bgClass = 'bg-orange-950/30 text-orange-300';
+      else if (isPhoneCol && val && isValidPhone(String(val).trim())) {
+        const countryKey = headers.find(x => x.toLowerCase().includes('country'));
+        const countryVal = countryKey ? row[countryKey] : '';
+        if (getPhoneCountryMismatch(String(val).trim(), countryVal)) {
+          bgClass = 'bg-yellow-950/20 text-yellow-300';
+        }
+      }
       html += `<td class="p-3 truncate max-w-xs ${bgClass}">${val || '<span class="text-slate-600 italic">empty</span>'}</td>`;
     });
     html += '</tr>';
@@ -276,6 +337,8 @@ resetBtn.addEventListener('click', () => {
   document.getElementById('dupCount').innerText = '0';
   document.getElementById('missingCount').innerText = '0';
   document.getElementById('invalidEmailCount').innerText = '0';
+  document.getElementById('invalidPhoneCount').innerText = '0';
+  document.getElementById('mismatchPhoneCount').innerText = '0';
   document.getElementById('blankRowCount').innerText = '0';
   cleanBtn.disabled = true;
   cleanBtn.classList.add('opacity-50', 'cursor-not-allowed');
