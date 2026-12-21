@@ -72,7 +72,7 @@
         <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
             <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">02. Data quality report</h3>
             
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
                 <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
                     <p class="text-xs text-slate-400 font-medium">Data Rows</p>
                     <p id="rowCount" class="text-2xl font-bold text-white mt-1">0</p>
@@ -89,6 +89,10 @@
                     <p class="text-xs text-slate-400 font-medium">Invalid Emails</p>
                     <p id="invalidEmailCount" class="text-2xl font-bold text-red-400 mt-1">0</p>
                 </div>
+            <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+                <p class="text-xs text-slate-400 font-medium">Fully Blank Rows</p>
+                <p id="blankRowCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+            </div>
             </div>
 
             <!-- Action Buttons -->
@@ -170,6 +174,8 @@
             document.getElementById('dupCount').innerText = '0';
             document.getElementById('missingCount').innerText = '0';
             document.getElementById('invalidEmailCount').innerText = '0';
+        const blankResetEl = document.getElementById('blankRowCount');
+        if (blankResetEl) blankResetEl.textContent = '0';
             document.getElementById('tableContainer').innerHTML = `<div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>`;
         });
 
@@ -276,6 +282,8 @@ function parseCSVText(text, filename) {
             document.getElementById('dupCount').innerText = duplicates;
             document.getElementById('missingCount').innerText = missingFields;
             document.getElementById('invalidEmailCount').innerText = invalidEmails;
+        const blankEl = document.getElementById('blankRowCount');
+        if (blankEl) blankEl.textContent = blankRows;
 
             cleanBtn.disabled = false;
             cleanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
