@@ -116,6 +116,7 @@
     <div class="flex flex-wrap gap-3">
       <button id="cleanBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-600/20 opacity-50 cursor-not-allowed transition-all">Remove Duplicate Rows</button>
       <button id="downloadBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-600/20 opacity-50 cursor-not-allowed transition-all">Download Cleaned CSV</button>
+      <button id="downloadErrorBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-amber-600 text-white rounded-xl shadow-lg shadow-amber-600/20 opacity-50 cursor-not-allowed transition-all">Download Error Report (CSV)</button>
     </div>
   </section>
 
@@ -124,6 +125,14 @@
     <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">03. Data Preview (First 100 Rows)</h3>
     <div id="tableContainer" class="border border-slate-800 rounded-xl overflow-x-auto max-h-96 bg-slate-950/60 text-xs">
       <div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>
+    </div>
+  </section>
+
+<!-- Step 04: Issue Report Preview -->
+  <section id="issueReportSection" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">04. Issue Report Preview</h3>
+    <div id="issueContainer" class="border border-slate-800 rounded-xl overflow-x-auto max-h-96 bg-slate-950/60 text-xs">
+      <div class="p-8 text-center text-slate-500 italic">Upload a CSV file to view detected issues.</div>
     </div>
   </section>
 
@@ -330,6 +339,8 @@ function analyzeData() {
   status.className = 'text-xs text-emerald-400 mt-2';
 
   renderTable(validRows);
+  buildIssueReport();
+  const eb = document.getElementById('downloadErrorBtn'); if (eb) { eb.disabled = false; eb.classList.remove('opacity-50', 'cursor-not-allowed'); }
 }
 
 function renderTable(data) {
@@ -490,6 +501,113 @@ downloadBtn.addEventListener('click', () => {
   a.click();
   document.body.removeChild(a);
 });
+
+// ===== P4: Issue Report (separate from analyzeData) =====
+let globalIssues = [];
+
+function buildIssueReport() {
+  globalIssues = [];
+  const validRows = rawData.filter(r => !isBlankRow(r));
+  const blankRows = rawData.length - validRows.length;
+
+  if (blankRows > 0) {
+    globalIssues.push({
+      Customer_ID: '(BLANK ROWS)', Customer_Name: '-', Row_Number: 'Multiple',
+      Column_Name: 'Entire Row', Original_Value: blankRows + ' empty rows',
+      Issue_Detected: 'Fully blank rows detected',
+      Recommended_Correction: 'Removed automatically during cleaning', Status: 'Automatic'
+    });
+  }
+
+  const seen = new Set();
+  validRows.forEach((row, idx) => {
+    const rowNum = idx + 2;
+    const idKey = headers.find(h => h.toLowerCase().includes('id')) || 'Customer_ID';
+    const fnKey = headers.find(h => h.toLowerCase().includes('first')) || 'First_Name';
+    const lnKey = headers.find(h => h.toLowerCase().includes('last')) || 'Last_Name';
+    const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
+    const fullName = (String(row[fnKey] ?? '').trim() + ' ' + String(row[lnKey] ?? '').trim()).trim() || '(blank)';
+    const countryKey = headers.find(h => h.toLowerCase().includes('country'));
+    const countryVal = countryKey ? row[countryKey] : '';
+
+    headers.forEach(key => {
+      const value = String(row[key] ?? '').trim();
+      const kl = key.toLowerCase();
+
+      if (!value) {
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: '', Issue_Detected: 'Missing value', Recommended_Correction: 'Fill manually (do not guess)', Status: 'Manual Review' });
+      } else if (kl.includes('email') && !isValidEmail(value)) {
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid email format', Recommended_Correction: 'Correct email manually', Status: 'Manual Review' });
+      } else if (kl.includes('phone') && !isValidPhone(value)) {
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid phone number', Recommended_Correction: 'Verify and correct phone manually (7-15 digits)', Status: 'Manual Review' });
+      } else if (kl.includes('phone') && isValidPhone(value) && getPhoneCountryMismatch(value, countryVal)) {
+        const expCode = COUNTRY_CODE_MAP[String(countryVal ?? '').trim().toLowerCase()] || 'country code';
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Phone does not match ' + countryVal + ' dialing code', Recommended_Correction: 'Expected prefix ' + expCode + ' for ' + countryVal + ' or update Country', Status: 'Manual Review' });
+      } else if (kl.includes('date')) {
+        const dRes = analyzeDateValue(value);
+        if (dRes === 'invalid') {
+          globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid date', Recommended_Correction: 'Verify original date manually (invalid calendar date)', Status: 'Manual Review' });
+        } else if (dRes === 'ambiguous' || dRes === 'non_iso') {
+          globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: dRes === 'ambiguous' ? 'Ambiguous date' : 'Non-ISO date', Recommended_Correction: dRes === 'non_iso' ? 'Can standardize to YYYY-MM-DD' : 'Ambiguous date - manual review needed', Status: dRes === 'non_iso' ? 'Automatic' : 'Manual Review' });
+        }
+      }
+    });
+
+    const key = getRowKey(row);
+    if (seen.has(key)) {
+      globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: 'Entire Row', Original_Value: 'Duplicate record', Issue_Detected: 'Duplicate row detected', Recommended_Correction: 'Removed automatically during cleaning', Status: 'Automatic' });
+    } else {
+      seen.add(key);
+    }
+  });
+  renderIssues();
+}
+
+function renderIssues() {
+  const container = document.getElementById('issueContainer');
+  if (!container) return;
+  if (!globalIssues.length) {
+    container.innerHTML = '<div class="p-8 text-center text-slate-500 italic">No issues detected.</div>';
+    return;
+  }
+  const cols = Object.keys(globalIssues[0]);
+  let html = '<table class="w-full text-left border-collapse"><thead class="bg-slate-900 sticky top-0 text-slate-400 border-b border-slate-800"><tr>';
+  cols.forEach(c => { html += '<th class="p-3 font-semibold">' + c.replace(/_/g, ' ') + '</th>'; });
+  html += '</tr></thead><tbody class="divide-y divide-slate-900">';
+  globalIssues.slice(0, 200).forEach(it => {
+    html += '<tr class="hover:bg-slate-900/50">';
+    cols.forEach(c => {
+      let val = it[c]; if (val === null || val === undefined || val === '') val = '(empty)';
+      let cls = 'p-3 whitespace-nowrap ';
+      if (c === 'Status' && val === 'Manual Review') cls += 'text-amber-400 font-semibold';
+      if (c === 'Status' && val === 'Automatic') cls += 'text-emerald-400 font-semibold';
+      if (c === 'Issue_Detected') cls += 'text-red-300';
+      html += '<td class="' + cls + '">' + val + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+function downloadErrorReport() {
+  if (!globalIssues.length) return;
+  const csv = Papa.unparse(globalIssues);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'clean_crm_error_report.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+document.getElementById('downloadErrorBtn').addEventListener('click', () => {
+  if (globalIssues.length) downloadErrorReport();
+  else alert('No issues to download.');
+});
+
 </script>
 </body>
 </html>
