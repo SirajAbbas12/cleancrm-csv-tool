@@ -366,6 +366,7 @@ function parseCSVText(text, filename) {
         function analyzeData() {
         globalIssues = [];
             const validRows = rawData.filter(r => !isBlankRow(r));
+        const blankRows = rawData.length - validRows.length;
         let rowCount = validRows.length;
             let missingFields = 0;
             let invalidEmails = 0;
@@ -445,11 +446,11 @@ function parseCSVText(text, filename) {
             downloadBtn.disabled = false;
             downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
-            renderTable(rawData);
+            renderTable(validRows);
+        renderIssues();
         const errBtn = document.getElementById('downloadErrorBtn');
         if (errBtn) { errBtn.disabled = false; errBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
-        renderIssues();
-        }
+    }
 
         cleanBtn.addEventListener('click', () => {
             let uniqueMap = new Map();
