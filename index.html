@@ -101,8 +101,24 @@
                 <p class="text-xs text-slate-400 font-medium">Phone Country Mismatch</p>
                 <p id="mismatchPhoneCount" class="text-2xl font-bold text-yellow-400 mt-1">0</p>
             </div>
+            <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+                <p class="text-xs text-slate-400 font-medium">Invalid Dates</p>
+                <p id="invalidDateCount" class="text-2xl font-bold text-red-400 mt-1">0</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+                <p class="text-xs text-slate-400 font-medium">Ambiguous / Non-ISO Dates</p>
+                <p id="ambiguousDateCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+            </div>
             </div>
 
+            <!-- Cleaning Options -->
+            <div class="mt-4 p-4 bg-slate-950/40 border border-slate-800 rounded-xl">
+                <p class="text-xs text-slate-400 font-medium mb-2">Date Output Format (only applied to valid non-ambiguous dates)</p>
+                <select id="dateFormatSelect" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2">
+                    <option value="preserve">Preserve original (safest)</option>
+                    <option value="iso">Standardize valid dates to YYYY-MM-DD</option>
+                </select>
+            </div>
             <!-- Action Buttons -->
             <div class="flex flex-wrap gap-3">
                 <button id="cleanBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-600/20 opacity-50 cursor-not-allowed transition-all">Remove Duplicate Rows</button>
@@ -184,6 +200,8 @@
             document.getElementById('invalidEmailCount').innerText = '0';
         document.getElementById('invalidPhoneCount').innerText = '0';
         document.getElementById('mismatchPhoneCount').innerText = '0';
+        document.getElementById('invalidDateCount').innerText = '0';
+        document.getElementById('ambiguousDateCount').innerText = '0';
         const blankResetEl = document.getElementById('blankRowCount');
         if (blankResetEl) blankResetEl.textContent = '0';
             document.getElementById('tableContainer').innerHTML = `<div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>`;
@@ -285,12 +303,62 @@ function parseCSVText(text, filename) {
         return !val.startsWith(expected);
     }
 
+    function analyzeDateValue(val) {
+        const str = String(val ?? '').trim();
+        if (!str) return 'empty';
+
+        const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (iso) {
+            const y = +iso[1], m = +iso[2], d = +iso[3];
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? 'valid_iso' : 'invalid';
+        }
+
+        const slash = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (slash) {
+            const a = +slash[1], b = +slash[2];
+            const validA = a >= 1 && a <= 31 && b >= 1 && b <= 12;
+            const validB = b >= 1 && b <= 31 && a >= 1 && a <= 12;
+            if (!validA && !validB) return 'invalid';
+            if (a > 12 && validA) return 'non_iso';
+            return 'ambiguous';
+        }
+
+        const dash = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+        if (dash) {
+            const a = +dash[1], b = +dash[2];
+            const validA = a >= 1 && a <= 31 && b >= 1 && b <= 12;
+            const validB = b >= 1 && b <= 31 && a >= 1 && a <= 12;
+            if (!validA && !validB) return 'invalid';
+            if (a > 12 && validA) return 'non_iso';
+            return 'ambiguous';
+        }
+
+        const dot = str.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+        if (dot) {
+            const y = +dot[1], m = +dot[2], d = +dot[3];
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? 'non_iso' : 'invalid';
+        }
+
+        const slashYmd = str.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
+        if (slashYmd) {
+            const y = +slashYmd[1], m = +slashYmd[2], d = +slashYmd[3];
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? 'non_iso' : 'invalid';
+        }
+
+        return 'invalid';
+    }
+
         function analyzeData() {
             let rowCount = rawData.length;
             let missingFields = 0;
             let invalidEmails = 0;
         let invalidPhones = 0;
         let mismatchPhones = 0;
+        let invalidDates = 0;
+        let ambiguousDates = 0;
             
             rawData.forEach(row => {
                 let isEmpty = Object.values(row).some(val => !val || val.trim() === '');
@@ -313,6 +381,12 @@ function parseCSVText(text, filename) {
                         mismatchPhones++;
                     }
                 }
+
+                if (key.toLowerCase().includes('date') && value) {
+                    const dRes = analyzeDateValue(value);
+                    if (dRes === 'invalid') invalidDates++;
+                    else if (dRes === 'ambiguous' || dRes === 'non_iso') ambiguousDates++;
+                }
                     }
                 });
             });
@@ -334,6 +408,8 @@ function parseCSVText(text, filename) {
             document.getElementById('invalidEmailCount').innerText = invalidEmails;
         document.getElementById('invalidPhoneCount').innerText = invalidPhones;
         document.getElementById('mismatchPhoneCount').innerText = mismatchPhones;
+        document.getElementById('invalidDateCount').innerText = invalidDates;
+        document.getElementById('ambiguousDateCount').innerText = ambiguousDates;
         const blankEl = document.getElementById('blankRowCount');
         if (blankEl) blankEl.textContent = blankRows;
 
