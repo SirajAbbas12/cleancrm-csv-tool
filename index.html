@@ -1,341 +1,953 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CleanCRM - Instant CRM Data Cleaner</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CleanCRM – CSV Cleaning Tool</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-indigo-500 selection:text-white">
 
-    <!-- Header / Navbar -->
-    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/20">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold tracking-tight text-white">CleanCRM</h1>
-                    <p class="text-xs text-slate-400">Instantly clean, validate, and deduplicate your CRM lists.</p>
-                </div>
-            </div>
-            <span class="text-xs bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full font-medium">v1.0 MVP</span>
+<header class="border-b border-slate-800 bg-slate-900/60">
+  <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-white">CleanCRM</h1>
+        <p class="text-xs text-slate-400">Instantly clean, validate, and deduplicate your CRM lists.</p>
+      </div>
+    </div>
+    <span class="text-xs bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full font-medium">v2.0 Clean</span>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
+
+  <!-- Hero -->
+  <div class="text-center space-y-2">
+    <span class="text-xs uppercase tracking-widest text-indigo-400 font-semibold bg-indigo-950/50 px-3 py-1 rounded-md border border-indigo-900/50">Free CSV Cleaning Tool</span>
+    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Clean your data. Work smarter.</h2>
+    <p class="text-slate-400 max-w-xl mx-auto text-sm">Find duplicate rows, missing values, and invalid email formats in your CSV file. Preview results instantly in your browser.</p>
+  </div>
+
+  <!-- Step 01: Upload -->
+  <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider">01. Upload Your CSV</h3>
+      <span class="text-xs text-emerald-400 bg-emerald-950/50 border border-emerald-900/50 px-2.5 py-1 rounded-full flex items-center gap-1">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Private: Browser processing only
+      </span>
+    </div>
+
+    <label for="csvFile" class="block cursor-pointer border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-6 text-center bg-slate-950/40 transition-all">
+      <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" class="hidden">
+      <div class="flex flex-col items-center justify-center space-y-2">
+        <div class="p-3 bg-slate-800 rounded-full text-slate-300">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
         </div>
-    </header>
+        <span class="text-sm font-medium text-indigo-400 underline">Choose CSV File</span>
+        <p class="text-xs text-slate-500">Supports standard CSV files</p>
+      </div>
+    </label>
 
-    <main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
-        
-        <!-- Hero Section -->
-        <div class="text-center space-y-2">
-            <span class="text-xs uppercase tracking-widest text-indigo-400 font-semibold bg-indigo-950/50 px-3 py-1 rounded-md border border-indigo-900/50">Free CSV Cleaning Tool</span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Clean your data. Work smarter.</h2>
-            <p class="text-slate-400 max-w-xl mx-auto text-sm sm:text-base">Find duplicate rows, missing values, and invalid email formats in your CSV file. Preview results instantly in your browser.</p>
-        </div>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div id="fileInfo" class="text-xs text-slate-400 italic">No file selected yet.</div>
+      <div id="uploadStatus" class="text-xs text-slate-400 mt-2" role="status" aria-live="polite"></div>
+      <div class="flex gap-2">
+        <button id="sampleBtn" class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition">Try Sample Data</button>
+        <button id="resetBtn" class="hidden px-3 py-1.5 text-xs font-semibold bg-red-950/30 hover:bg-red-900/40 text-red-400 rounded-lg border border-red-900/50 transition">Reset</button>
+      </div>
+    </div>
+  </section>
 
-        <!-- Step 01: Upload Section -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider">01. Upload your CSV</h3>
-                <span class="text-xs text-emerald-400 bg-emerald-950/50 border border-emerald-900/50 px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Private: Browser processing only
-                </span>
-            </div>
+  <!-- Step 02: Quality Report -->
+  <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">02. Data Quality Report</h3>
 
-            <!-- Drag & Drop Dropzone -->
-            <div id="dropzone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-8 text-center transition-all cursor-pointer bg-slate-950/40 group">
-                <input type="file" id="csvFile" accept=".csv" class="hidden">
-                <div class="flex flex-col items-center justify-center space-y-3">
-                    <div class="p-3 bg-slate-800 group-hover:bg-indigo-600/20 text-slate-300 group-hover:text-indigo-400 rounded-full transition-colors">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-slate-200">Drag and drop your CSV file here, or <span class="text-indigo-400 underline">browse</span></p>
-                        <p class="text-xs text-slate-500 mt-1">Supports standard CSV files (HubSpot, Salesforce, Custom)</p>
-                    </div>
-                </div>
-            </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Data Rows</p>
+        <p id="rowCount" class="text-2xl font-bold text-white mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Duplicate Rows</p>
+        <p id="dupCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Missing Data</p>
+        <p id="missingCount" class="text-2xl font-bold text-orange-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Invalid Emails</p>
+        <p id="invalidEmailCount" class="text-2xl font-bold text-red-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Fully Blank Rows</p>
+        <p id="blankRowCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Invalid Phones</p>
+        <p id="invalidPhoneCount" class="text-2xl font-bold text-orange-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Phone Country Mismatch</p>
+        <p id="mismatchPhoneCount" class="text-2xl font-bold text-yellow-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Invalid Dates</p>
+        <p id="invalidDateCount" class="text-2xl font-bold text-red-400 mt-1">0</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
+        <p class="text-xs text-slate-400 font-medium">Ambiguous / Non-ISO Dates</p>
+        <p id="ambiguousDateCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+      </div>
+    </div>
 
-            <!-- File Info & Actions -->
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
-                <div id="fileInfo" class="text-xs text-slate-400 italic">No file selected yet.</div>
-<div id="uploadStatus" class="text-xs text-slate-400 mt-2" role="status" aria-live="polite"></div>
-                <div class="flex gap-2">
-                    <button id="sampleBtn" class="px-4 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors border border-slate-700">Try Sample Data</button>
-                    <button id="resetBtn" class="px-4 py-2 text-xs font-semibold bg-red-950/30 hover:bg-red-900/40 text-red-400 rounded-lg transition-colors border border-red-900/50 hidden">Reset</button>
-                </div>
-            </div>
-        </section>
+    <div class="mb-4 p-4 bg-slate-950/40 border border-slate-800 rounded-xl">
+      <p class="text-xs text-slate-400 font-medium mb-2">Date Output Format (only applied to valid non-ambiguous dates)</p>
+      <select id="dateFormatSelect" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2">
+        <option value="preserve">Preserve original (safest)</option>
+        <option value="iso">Standardize valid dates to YYYY-MM-DD</option>
+      </select>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button id="cleanBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-600/20 opacity-50 cursor-not-allowed transition-all">Remove Duplicate Rows</button>
+      <button id="downloadBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-600/20 opacity-50 cursor-not-allowed transition-all">Download Cleaned CSV</button>
+      <button id="downloadErrorBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-amber-600 text-white rounded-xl shadow-lg shadow-amber-600/20 opacity-50 cursor-not-allowed transition-all">Download Error Report (CSV)</button>
+    </div>
+  </section>
 
-        <!-- Step 02: Data Quality Report -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
-            <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">02. Data quality report</h3>
-            
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
-                    <p class="text-xs text-slate-400 font-medium">Data Rows</p>
-                    <p id="rowCount" class="text-2xl font-bold text-white mt-1">0</p>
-                </div>
-                <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
-                    <p class="text-xs text-slate-400 font-medium">Duplicate Rows</p>
-                    <p id="dupCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
-                </div>
-                <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
-                    <p class="text-xs text-slate-400 font-medium">Missing Data</p>
-                    <p id="missingCount" class="text-2xl font-bold text-orange-400 mt-1">0</p>
-                </div>
-                <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-xl">
-                    <p class="text-xs text-slate-400 font-medium">Invalid Emails</p>
-                    <p id="invalidEmailCount" class="text-2xl font-bold text-red-400 mt-1">0</p>
-                </div>
-            </div>
+  <!-- Step 03: Preview -->
+  <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">03. Data Preview (First 100 Rows)</h3>
+    <div id="tableContainer" class="border border-slate-800 rounded-xl overflow-x-auto max-h-96 bg-slate-950/60 text-xs">
+      <div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>
+    </div>
+  </section>
 
-            <!-- Action Buttons -->
-            <div class="flex flex-wrap gap-3">
-                <button id="cleanBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-600/20 opacity-50 cursor-not-allowed transition-all">Remove Duplicate Rows</button>
-                <button id="downloadBtn" disabled class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-600/20 opacity-50 cursor-not-allowed transition-all">Download Cleaned CSV</button>
-            </div>
-        </section>
+<!-- Step 04: Issue Report Preview -->
+  <section id="issueReportSection" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">04. Issue Report Preview</h3>
+    <div id="issueContainer" class="border border-slate-800 rounded-xl overflow-x-auto max-h-96 bg-slate-950/60 text-xs">
+      <div class="p-8 text-center text-slate-500 italic">Upload a CSV file to view detected issues.</div>
+    </div>
+  </section>
 
-        <!-- Step 03: Data Preview -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
-            <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">03. Data preview (First 100 rows)</h3>
-            <div id="tableContainer" class="border border-slate-800 rounded-xl overflow-x-auto max-h-96 bg-slate-950/60 text-xs">
-                <div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>
-            </div>
-        </section>
+</main>
 
-        <!-- Feedback Section -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl max-w-xl mx-auto text-center space-y-4">
-            <div>
-                <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Found an issue or have a suggestion?</h3>
-                <p class="text-xs text-slate-400 mt-1">Help us improve CleanCRM by sharing your thoughts directly.</p>
-            </div>
-            <form id="feedbackForm" action="https://formspree.io/f/xljgqoae" method="POST" class="space-y-3">
-                <textarea name="feedback" required rows="3" placeholder="Tell us what you think or report a bug..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
-                <button type="submit" class="w-full py-2.5 text-xs font-bold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl transition-colors border border-slate-700">Send Feedback</button>
-            </form>
-        </section>
+<script>
+let rawData = [];
+let headers = [];
+let cleanedData = [];
 
-    </main>
+const csvFileInput = document.getElementById('csvFile');
+const fileInfo = document.getElementById('fileInfo');
+const uploadStatus = document.getElementById('uploadStatus');
+const resetBtn = document.getElementById('resetBtn');
+const cleanBtn = document.getElementById('cleanBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const sampleBtn = document.getElementById('sampleBtn');
 
-    <!-- Footer -->
-    <footer class="border-t border-slate-900 py-8 mt-12 text-center text-xs text-slate-500 space-y-2">
-        <p>CleanCRM &mdash; A simple tool for cleaner business data.</p>
-        <p class="text-slate-600">Built for Founders, Sales Reps & CRM Operators.</p>
-    </footer>
-
-    <!-- JavaScript Processing Logic -->
-    <script>
-        let rawData = [];
-        let headers = [];
-        let cleanedData = [];
-
-        const dropzone = document.getElementById('dropzone');
-        const csvFileInput = document.getElementById('csvFile');
-        const fileInfo = document.getElementById('fileInfo');
-        const sampleBtn = document.getElementById('sampleBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const cleanBtn = document.getElementById('cleanBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-
-        dropzone.addEventListener('click', () => csvFileInput.click());
-        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-500', 'bg-indigo-950/20'); });
-        dropzone.addEventListener('dragleave', () => { dropzone.classList.remove('border-indigo-500', 'bg-indigo-950/20'); });
-        dropzone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropzone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
-            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-        });
-        csvFileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFile(e.target.files[0]); });
-
-        sampleBtn.addEventListener('click', () => {
-            const sampleCSV = `Name,Email,Phone,City\nRahul Sharma,rahul@gmail.com,9876543210,Delhi\nPriya Singh,priya.singh@gmail,9876543210,Mumbai\nRahul Sharma,rahul@gmail.com,9876543211,Delhi\nAmit Kumar,,9123456789,Bangalore\nSneha Gupta,sneha@yahoo.com,,Kolkata`;
-            parseCSVText(sampleCSV, 'sample_crm_data.csv');
-        });
-
-        resetBtn.addEventListener('click', () => {
-            rawData = [];
-            headers = [];
-            cleanedData = [];
-            csvFileInput.value = '';
-            fileInfo.innerText = "No file selected yet.";
-            resetBtn.classList.add('hidden');
-            cleanBtn.disabled = true;
-            cleanBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            downloadBtn.disabled = true;
-            downloadBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            document.getElementById('rowCount').innerText = '0';
-            document.getElementById('dupCount').innerText = '0';
-            document.getElementById('missingCount').innerText = '0';
-            document.getElementById('invalidEmailCount').innerText = '0';
-            document.getElementById('tableContainer').innerHTML = `<div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>`;
-        });
-
-        function handleFile(file) {
-    if (!file) return;
-
-    fileInfo.innerText = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-    fileInfo.className = 'text-xs text-slate-400';
-    uploadStatus.innerText = '⏳ Processing your CSV file...';
-    uploadStatus.className = 'text-xs text-indigo-400 mt-2';
-
-    resetBtn.classList.remove('hidden');
-
-    if (file.size === 0) {
-        uploadStatus.innerText = '⚠️ This file is empty. Please select a CSV containing data.';
-        uploadStatus.className = 'text-xs text-amber-400 mt-2';
-        return;
-    }
-
-    Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-
-        complete: function(results) {
-            headers = results.meta.fields || [];
-            rawData = results.data || [];
-            cleanedData = [...rawData];
-
-            if (headers.length === 0) {
-                uploadStatus.innerText = '❌ No valid CSV headers found.';
-                uploadStatus.className = 'text-xs text-red-400 mt-2';
-                return;
-            }
-
-            if (rawData.length === 0) {
-                uploadStatus.innerText = '⚠️ CSV headers found, but no contact rows are available.';
-                uploadStatus.className = 'text-xs text-amber-400 mt-2';
-                return;
-            }
-
-            analyzeData();
-
-            uploadStatus.innerText = `✅ Upload successful! ${rawData.length} contacts loaded.`;
-            uploadStatus.className = 'text-xs text-emerald-400 mt-2';
-        },
-
-        error: function(error) {
-            uploadStatus.innerText = `❌ Upload failed: ${error.message || 'Unable to read this file.'}`;
-            uploadStatus.className = 'text-xs text-red-400 mt-2';
-        }
-    });
+function isBlankRow(row) {
+  return headers.every(h => String(row[h] ?? '').trim() === '');
 }
 
-function parseCSVText(text, filename) {
-            fileInfo.innerText = `Loaded sample: ${filename}`;
-            resetBtn.classList.remove('hidden');
-            Papa.parse(text, {
-                header: true,
-                skipEmptyLines: true,
-                complete: function(results) {
-                    headers = results.meta.fields || [];
-                    rawData = results.data;
-                    cleanedData = [...rawData];
-                    analyzeData();
-                }
-            });
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+const COUNTRY_CODE_MAP = {
+  'united kingdom': '+44', 'uk': '+44',
+  'canada': '+1', 'united states': '+1', 'usa': '+1', 'us': '+1',
+  'australia': '+61', 'ireland': '+353', 'new zealand': '+64',
+  'germany': '+49', 'france': '+33'
+};
+
+function isValidPhone(phone) {
+  const val = String(phone ?? '').trim();
+  if (!val) return true;
+  if (/^n\/a$/i.test(val) || /^unknown$/i.test(val)) return false;
+  const digitsOnly = val.replace(/[^0-9]/g, '');
+  if (digitsOnly.length < 7 || digitsOnly.length > 15) return false;
+  if (!/^[+0-9\s\-()]+$/.test(val)) return false;
+  return true;
+}
+
+function getPhoneCountryMismatch(phone, country) {
+  const val = String(phone ?? '').trim();
+  const ctry = String(country ?? '').trim().toLowerCase();
+  if (!val || !ctry) return false;
+  const expected = COUNTRY_CODE_MAP[ctry];
+  if (!expected) return false;
+  if (!val.startsWith('+')) return false;
+  return !val.startsWith(expected);
+}
+
+function analyzeDateValue(val) {
+  const str = String(val ?? '').trim();
+  if (!str) return 'empty';
+
+  const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) {
+    const y = +iso[1], m = +iso[2], d = +iso[3];
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? 'valid_iso' : 'invalid';
+  }
+
+  const slash = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (slash) {
+    const a = +slash[1], b = +slash[2], y = +slash[3];
+    const validA = a >= 1 && a <= 31 && b >= 1 && b <= 12;
+    const validB = b >= 1 && b <= 31 && a >= 1 && a <= 12;
+    if (!validA && !validB) return 'invalid';
+    // check calendar validity for unambiguous case
+    if (a > 12 && validA) {
+      const dt = new Date(Date.UTC(y, b - 1, a));
+      return (dt.getUTCMonth() === b - 1 && dt.getUTCDate() === a) ? 'non_iso' : 'invalid';
+    }
+    return 'ambiguous';
+  }
+
+  const dash = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (dash) {
+    const a = +dash[1], b = +dash[2];
+    const validA = a >= 1 && a <= 31 && b >= 1 && b <= 12;
+    const validB = b >= 1 && b <= 31 && a >= 1 && a <= 12;
+    if (!validA && !validB) return 'invalid';
+    if (a > 12 && validA) return 'non_iso';
+    return 'ambiguous';
+  }
+
+  const dot = str.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+  if (dot) {
+    const y = +dot[1], m = +dot[2], d = +dot[3];
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? 'non_iso' : 'invalid';
+  }
+
+  const slashYmd = str.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
+  if (slashYmd) {
+    const y = +slashYmd[1], m = +slashYmd[2], d = +slashYmd[3];
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? 'non_iso' : 'invalid';
+  }
+
+  return 'invalid';
+}
+
+
+
+function normalizeValue(value, header) {
+  let result = String(value ?? '').trim().replace(/\s+/g, ' ');
+  if (header.toLowerCase().includes('email')) result = result.toLowerCase();
+  if (header.toLowerCase().includes('phone') && result) result = result.replace(/\s+/g, ' ').trim();
+  if (header.toLowerCase().includes('date') && result) {
+    const sel = document.getElementById('dateFormatSelect');
+    const mode = sel ? sel.value : 'preserve';
+    if (mode === 'iso') {
+      const dRes = analyzeDateValue(result);
+      if (dRes === 'non_iso') {
+        const dot = result.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+        const slashYmd = result.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
+        const slash = result.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        const dash = result.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+        if (dot) result = `${dot[1]}-${dot[2]}-${dot[3]}`;
+        else if (slashYmd) result = `${slashYmd[1]}-${slashYmd[2]}-${slashYmd[3]}`;
+        else if (slash && +slash[1] > 12) result = `${slash[3]}-${slash[2]}-${slash[1]}`;
+        else if (dash && +dash[1] > 12) result = `${dash[3]}-${dash[2]}-${dash[1]}`;
+      }
+    }
+  }
+  return result;
+}
+
+function getRowKey(row) {
+  return JSON.stringify(headers.map(h => normalizeValue(row[h], h)));
+}
+
+function analyzeData() {
+  // Remove only single trailing newline from file end
+  if (rawData.length > 0 && isBlankRow(rawData[rawData.length - 1])) {
+    rawData.pop();
+  }
+  const validRows = rawData.filter(row => !isBlankRow(row));
+  const blankRows = rawData.length - validRows.length;
+
+  let missingCells = 0;
+  let invalidEmails = 0;
+  let invalidPhones = 0;
+  let mismatchPhones = 0;
+  let invalidDates = 0;
+  let ambiguousDates = 0;
+  const seen = new Set();
+  let duplicates = 0;
+
+  validRows.forEach(row => {
+    headers.forEach(key => {
+      const value = String(row[key] ?? '').trim();
+      if (!value) missingCells++;
+      if (key.toLowerCase().includes('email') && value && !isValidEmail(value)) {
+        invalidEmails++;
+      }
+
+      if (key.toLowerCase().includes('phone') && value && !isValidPhone(value)) {
+        invalidPhones++;
+      }
+
+      if (key.toLowerCase().includes('phone') && value && isValidPhone(value)) {
+        const countryKey = headers.find(h => h.toLowerCase().includes('country'));
+        const countryVal = countryKey ? row[countryKey] : '';
+        if (getPhoneCountryMismatch(value, countryVal)) {
+          mismatchPhones++;
         }
+      }
 
-        function isValidEmail(email) {
-            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      if (key.toLowerCase().includes('date') && value) {
+        const dRes = analyzeDateValue(value);
+        if (dRes === 'invalid') invalidDates++;
+        else if (dRes === 'ambiguous' || dRes === 'non_iso') ambiguousDates++;
+      }
+    });
+    const rowKey = getRowKey(row);
+    if (seen.has(rowKey)) {
+      duplicates++;
+    } else {
+      seen.add(rowKey);
+    }
+  });
+
+  document.getElementById('rowCount').innerText = validRows.length;
+  document.getElementById('dupCount').innerText = duplicates;
+  document.getElementById('missingCount').innerText = missingCells;
+  document.getElementById('invalidEmailCount').innerText = invalidEmails;
+  document.getElementById('invalidPhoneCount').innerText = invalidPhones;
+  document.getElementById('mismatchPhoneCount').innerText = mismatchPhones;
+  document.getElementById('invalidDateCount').innerText = invalidDates;
+  document.getElementById('ambiguousDateCount').innerText = ambiguousDates;
+  document.getElementById('blankRowCount').innerText = blankRows;
+
+  cleanBtn.disabled = false;
+  cleanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = true;
+  downloadBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+  const status = document.getElementById('uploadStatus');
+  status.innerText = `Analysis complete: ${validRows.length} records, ${blankRows} blank rows, ${duplicates} duplicate rows.`;
+  status.className = 'text-xs text-emerald-400 mt-2';
+
+  renderTable(validRows);
+  buildIssueReport();
+  const eb = document.getElementById('downloadErrorBtn'); if (eb) { eb.disabled = false; eb.classList.remove('opacity-50', 'cursor-not-allowed'); }
+}
+
+function analyzeExcelData() {
+  const sheets = window.excelSheets || [];
+  let totalRows = 0, totalDup = 0, totalMissing = 0, totalInvalidEmail = 0;
+  let totalBlank = 0, totalInvalidPhone = 0, totalMismatch = 0;
+  let totalInvalidDate = 0, totalAmbiguousDate = 0;
+  const perSheet = [];
+
+  sheets.forEach(function(sheet) {
+    const sheetHeaders = sheet.headers;
+    const sheetData = sheet.data;
+
+    // Trailing blank row pop (if any)
+    if (sheetData.length > 0) {
+      const lastRow = sheetData[sheetData.length - 1];
+      const isLastBlank = sheetHeaders.every(function(h) { return String(lastRow[h] ?? '').trim() === ''; });
+      if (isLastBlank) sheetData.pop();
+    }
+
+    const validRows = sheetData.filter(function(row) {
+      return !sheetHeaders.every(function(h) { return String(row[h] ?? '').trim() === ''; });
+    });
+    const blankRows = sheetData.length - validRows.length;
+
+    let missingCells = 0, invalidEmails = 0, invalidPhones = 0, mismatchPhones = 0;
+    let invalidDates = 0, ambiguousDates = 0;
+    const seen = new Set();
+    let duplicates = 0;
+
+    validRows.forEach(function(row) {
+      sheetHeaders.forEach(function(key) {
+        const value = String(row[key] ?? '').trim();
+        const kl = key.toLowerCase();
+        if (!value) missingCells++;
+        if (kl.includes('email') && value && !isValidEmail(value)) invalidEmails++;
+        if (kl.includes('phone') && value && !isValidPhone(value)) invalidPhones++;
+        if (kl.includes('phone') && value && isValidPhone(value)) {
+          const countryKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('country'); });
+          const countryVal = countryKey ? row[countryKey] : '';
+          if (getPhoneCountryMismatch(value, countryVal)) mismatchPhones++;
         }
-
-        function analyzeData() {
-            let rowCount = rawData.length;
-            let missingFields = 0;
-            let invalidEmails = 0;
-            
-            rawData.forEach(row => {
-                let isEmpty = Object.values(row).some(val => !val || val.trim() === '');
-                if (isEmpty) missingFields++;
-
-                Object.keys(row).forEach(key => {
-                    if (key.toLowerCase().includes('email')) {
-                        let email = row[key];
-                        if (email && !isValidEmail(email.trim())) {
-                            invalidEmails++;
-                        }
-                    }
-                });
-            });
-
-            let seen = new Set();
-            let duplicates = 0;
-            rawData.forEach(row => {
-                let rowString = JSON.stringify(row);
-                if (seen.has(rowString)) {
-                    duplicates++;
-                } else {
-                    seen.add(rowString);
-                }
-            });
-
-            document.getElementById('rowCount').innerText = rowCount;
-            document.getElementById('dupCount').innerText = duplicates;
-            document.getElementById('missingCount').innerText = missingFields;
-            document.getElementById('invalidEmailCount').innerText = invalidEmails;
-
-            cleanBtn.disabled = false;
-            cleanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            downloadBtn.disabled = false;
-            downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-
-            renderTable(rawData);
+        if (kl.includes('date') && value) {
+          const dRes = analyzeDateValue(value);
+          if (dRes === 'invalid') invalidDates++;
+          else if (dRes === 'ambiguous' || dRes === 'non_iso') ambiguousDates++;
         }
+      });
+      const rowKey = JSON.stringify(sheetHeaders.map(function(h) { return String(row[h] ?? '').trim(); }));
+      if (seen.has(rowKey)) duplicates++;
+      else seen.add(rowKey);
+    });
 
-        cleanBtn.addEventListener('click', () => {
-            let uniqueMap = new Map();
-            rawData.forEach(row => {
-                let key = JSON.stringify(row);
-                if (!uniqueMap.has(key)) {
-                    uniqueMap.set(key, row);
-                }
-            });
-            cleanedData = Array.from(uniqueMap.values());
-document.getElementById('rowCount').innerText = cleanedData.length;
-            document.getElementById('dupCount').innerText = '0';
-            renderTable(cleanedData);
-            alert("Duplicate rows successfully removed from preview!");
+    totalRows += validRows.length;
+    totalDup += duplicates;
+    totalMissing += missingCells;
+    totalInvalidEmail += invalidEmails;
+    totalBlank += blankRows;
+    totalInvalidPhone += invalidPhones;
+    totalMismatch += mismatchPhones;
+    totalInvalidDate += invalidDates;
+    totalAmbiguousDate += ambiguousDates;
+
+    perSheet.push({ name: sheet.name, rows: validRows.length, blank: blankRows, dup: duplicates });
+  });
+
+  document.getElementById('rowCount').innerText = totalRows;
+  document.getElementById('dupCount').innerText = totalDup;
+  document.getElementById('missingCount').innerText = totalMissing;
+  document.getElementById('invalidEmailCount').innerText = totalInvalidEmail;
+  document.getElementById('blankRowCount').innerText = totalBlank;
+  document.getElementById('invalidPhoneCount').innerText = totalInvalidPhone;
+  document.getElementById('mismatchPhoneCount').innerText = totalMismatch;
+  document.getElementById('invalidDateCount').innerText = totalInvalidDate;
+  document.getElementById('ambiguousDateCount').innerText = totalAmbiguousDate;
+
+  cleanBtn.disabled = false;
+  cleanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = true;
+  downloadBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+  const status = document.getElementById('uploadStatus');
+  const summaryStr = perSheet.map(function(sh) { return sh.name + ': ' + sh.rows + ' rows (' + sh.blank + ' blank)'; }).join(' | ');
+  status.innerText = 'Analysis complete (multi-sheet): ' + summaryStr;
+  status.className = 'text-xs text-emerald-400 mt-2';
+
+  const firstSheet = sheets[0];
+  const firstValid = firstSheet.data.filter(function(row) {
+    return !firstSheet.headers.every(function(h) { return String(row[h] ?? '').trim() === ''; });
+  });
+  renderTable(firstValid);
+
+  if (typeof buildExcelIssueReport === 'function') buildExcelIssueReport();
+  const eb = document.getElementById('downloadErrorBtn');
+  if (eb) { eb.disabled = false; eb.classList.remove('opacity-50', 'cursor-not-allowed'); }
+}
+
+
+function renderTable(data) {
+  const container = document.getElementById('tableContainer');
+  if (!data.length) {
+    container.innerHTML = '<div class="p-8 text-center text-slate-500 italic">No data to display.</div>';
+    return;
+  }
+  let html = '<table class="w-full text-left border-collapse"><thead class="bg-slate-900 sticky top-0 text-slate-400 border-b border-slate-800"><tr>';
+  headers.forEach(h => { html += `<th class="p-3 font-semibold">${h}</th>`; });
+  html += '</tr></thead><tbody class="divide-y divide-slate-900">';
+  data.slice(0, 100).forEach(row => {
+    html += '<tr class="hover:bg-slate-900/50">';
+    headers.forEach(h => {
+      const val = row[h] || '';
+      const isMissing = !val || String(val).trim() === '';
+      const isInvalidEmail = h.toLowerCase().includes('email') && val && !isValidEmail(String(val).trim());
+      let bgClass = '';
+      if (isMissing) bgClass = 'bg-orange-950/20 text-orange-300';
+      if (isInvalidEmail) bgClass = 'bg-red-950/20 text-red-300';
+      const dateCheck = (h.toLowerCase().includes('date') && val) ? analyzeDateValue(String(val).trim()) : null;
+      if (dateCheck === 'invalid') bgClass = 'bg-red-950/30 text-red-300';
+      else if (dateCheck === 'ambiguous' || dateCheck === 'non_iso') bgClass = 'bg-amber-950/20 text-amber-300';
+      const isPhoneCol = h.toLowerCase().includes('phone');
+      const isInvalidPhone = isPhoneCol && val && !isValidPhone(String(val).trim());
+      if (isInvalidPhone) bgClass = 'bg-orange-950/30 text-orange-300';
+      else if (isPhoneCol && val && isValidPhone(String(val).trim())) {
+        const countryKey = headers.find(x => x.toLowerCase().includes('country'));
+        const countryVal = countryKey ? row[countryKey] : '';
+        if (getPhoneCountryMismatch(String(val).trim(), countryVal)) {
+          bgClass = 'bg-yellow-950/20 text-yellow-300';
+        }
+      }
+      html += `<td class="p-3 truncate max-w-xs ${bgClass}">${val || '<span class="text-slate-600 italic">empty</span>'}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+function handleExcelFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array', cellDates: true });
+      window.excelSheets = [];
+      wb.SheetNames.forEach(function(sheetName) {
+        const sheet = wb.Sheets[sheetName];
+        if (!sheet || !sheet['!ref']) return;
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        const rows = [];
+        for (let R = range.s.r; R <= range.e.r; R++) {
+          const row = [];
+          for (let C = range.s.c; C <= range.e.c; C++) {
+            const cell = sheet[XLSX.utils.encode_cell({ r: R, c: C })];
+            let v = '';
+            if (cell) {
+              if (cell.t === 'd' && cell.v instanceof Date) {
+                const d = cell.v;
+                v = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+              } else if (cell.v !== undefined && cell.v !== null) {
+                v = String(cell.v);
+              }
+            }
+            row.push(v);
+          }
+          rows.push(row);
+        }
+        if (rows.length < 2) return;
+        const sheetHeaders = rows[0].map(function(h) { return String(h).trim(); });
+        const sheetData = rows.slice(1).map(function(r) {
+          const obj = {};
+          sheetHeaders.forEach(function(h, i) { obj[h] = r[i] !== undefined ? r[i] : ''; });
+          return obj;
         });
+        window.excelSheets.push({ name: sheetName, headers: sheetHeaders, data: sheetData });
+      });
+      if (!window.excelSheets.length) {
+        uploadStatus.innerText = '⚠️ No valid worksheets found.';
+        uploadStatus.className = 'text-xs text-amber-400 mt-2';
+        return;
+      }
+      // Naya Excel path (alag function)
+      if (typeof analyzeExcelData === 'function') {
+        analyzeExcelData();
+      } else {
+        // Fallback: pehli sheet ko main data set karke purana analyzeData chalao
+        headers = window.excelSheets[0].headers;
+        rawData = window.excelSheets[0].data;
+        cleanedData = rawData.slice();
+        analyzeData();
+      }
+      const summary = window.excelSheets.map(function(sh) {
+        return sh.name + ': ' + sh.data.length + ' rows';
+      }).join(' | ');
+      uploadStatus.innerText = '✅ Excel loaded! ' + summary;
+      uploadStatus.className = 'text-xs text-emerald-400 mt-2';
+    } catch (err) {
+      uploadStatus.innerText = '❌ Excel error: ' + err.message;
+      uploadStatus.className = 'text-xs text-red-400 mt-2';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
 
-        downloadBtn.addEventListener('click', () => {
-            let csv = Papa.unparse(cleanedData);
-            let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            let url = URL.createObjectURL(blob);
-            let a = document.createElement('a');
-            a.href = url;
-            a.download = 'cleaned_crm_data.csv';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-        });
+function handleFile(file) {
+  if (/\.xlsx?$/i.test(file.name)) { handleExcelFile(file); return; }
+  if (!file) return;
+  fileInfo.innerText = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+  uploadStatus.innerText = '⏳ Processing your CSV file...';
+  uploadStatus.className = 'text-xs text-indigo-400 mt-2';
+  resetBtn.classList.remove('hidden');
 
-        function renderTable(data) {
-            if (!data.length) return;
-            let html = `<table class="w-full text-left border-collapse"><thead class="bg-slate-900 sticky top-0 text-slate-400 border-b border-slate-800"><tr>`;
-            headers.forEach(h => { html += `<th class="p-3 font-semibold">${h}</th>`; });
-            html += `</tr></thead><tbody class="divide-y divide-slate-900">`;
-            
-            data.slice(0, 100).forEach(row => {
-                html += `<tr class="hover:bg-slate-900/50">`;
-                headers.forEach(h => {
-                    let val = row[h] || '';
-                    let isMissing = !val || val.trim() === '';
-                    let isInvalidEmail = h.toLowerCase().includes('email') && val && !isValidEmail(val.trim());
-                    
-                    let bgClass = '';
-                    if (isMissing) bgClass = 'bg-orange-950/20 text-orange-300';
-                    if (isInvalidEmail) bgClass = 'bg-red-950/20 text-red-300';
+  if (file.size === 0) {
+    uploadStatus.innerText = '⚠️ This file is empty. Please select a CSV containing data.';
+    uploadStatus.className = 'text-xs text-amber-400 mt-2';
+    return;
+  }
 
-                    html += `<td class="p-3 truncate max-w-xs ${bgClass}">${val || '<span class="text-slate-600 italic">empty</span>'}</td>`;
-                });
-                html += `</tr>`;
-            });
-            html += `</tbody></table>`;
-            document.getElementById('tableContainer').innerHTML = html;
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: false,
+    complete: function(results) {
+      headers = results.meta.fields || [];
+      rawData = results.data || [];
+      cleanedData = [...rawData];
+
+      if (headers.length === 0) {
+        uploadStatus.innerText = '❌ No valid CSV headers found.';
+        uploadStatus.className = 'text-xs text-red-400 mt-2';
+        return;
+      }
+      if (rawData.length === 0) {
+        uploadStatus.innerText = '⚠️ CSV headers found, but no contact rows available.';
+        uploadStatus.className = 'text-xs text-amber-400 mt-2';
+        return;
+      }
+
+      analyzeData();
+      uploadStatus.innerText = `✅ Upload successful! ${rawData.length} contacts loaded.`;
+      uploadStatus.className = 'text-xs text-emerald-400 mt-2';
+    },
+    error: function(error) {
+      uploadStatus.innerText = '❌ Upload failed: ' + (error.message || 'Unable to read file.');
+      uploadStatus.className = 'text-xs text-red-400 mt-2';
+    }
+  });
+}
+
+csvFileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+sampleBtn.addEventListener('click', () => {
+  const sampleCSV = `Name,Email,Phone,City\nRahul Sharma,rahul@gmail.com,9876543210,Delhi\nPriya Singh,priya.singh@gmail.com,9876543210,Mumbai\nRahul Sharma,rahul@gmail.com,9876543210,Delhi\nAmit Kumar,,9123456789,Bangalore\nSneha Gupta,sneha@yahoo.com,,Kolkata`;
+  handleFile(new File([sampleCSV], 'sample.csv', { type: 'text/csv' }));
+});
+
+resetBtn.addEventListener('click', () => {
+  rawData = [];
+  headers = [];
+  cleanedData = [];
+  csvFileInput.value = '';
+  fileInfo.innerText = 'No file selected yet.';
+  uploadStatus.innerText = '';
+  resetBtn.classList.add('hidden');
+  document.getElementById('rowCount').innerText = '0';
+  document.getElementById('dupCount').innerText = '0';
+  document.getElementById('missingCount').innerText = '0';
+  document.getElementById('invalidEmailCount').innerText = '0';
+  document.getElementById('invalidPhoneCount').innerText = '0';
+  document.getElementById('mismatchPhoneCount').innerText = '0';
+  document.getElementById('invalidDateCount').innerText = '0';
+  document.getElementById('ambiguousDateCount').innerText = '0';
+  document.getElementById('blankRowCount').innerText = '0';
+  cleanBtn.disabled = true;
+  cleanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = true;
+  downloadBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  document.getElementById('tableContainer').innerHTML = '<div class="p-8 text-center text-slate-500 italic">Upload a CSV file to inspect your data.</div>';
+});
+
+cleanBtn.addEventListener('click', () => {
+  if (window.excelSheets && window.excelSheets.length) { cleanExcelData(); return; }
+  const seen = new Set();
+  const result = [];
+
+  rawData.forEach(row => {
+    if (isBlankRow(row)) return;
+    const normalizedRow = {};
+    headers.forEach(h => { normalizedRow[h] = normalizeValue(row[h], h); });
+    const key = getRowKey(normalizedRow);
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(normalizedRow);
+    }
+  });
+
+  cleanedData = result;
+  document.getElementById('rowCount').innerText = cleanedData.length;
+  document.getElementById('dupCount').innerText = '0';
+  document.getElementById('blankRowCount').innerText = '0';
+
+  cleanBtn.disabled = true;
+  cleanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = false;
+  downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+  renderTable(cleanedData);
+
+  const status = document.getElementById('uploadStatus');
+  status.innerText = `Cleaning complete: ${cleanedData.length} records retained. Blank and duplicate rows removed; surrounding and repeated spaces trimmed.`;
+  status.className = 'text-xs text-emerald-400 mt-2';
+});
+
+downloadBtn.addEventListener('click', () => {
+  if (window.excelSheets && window.excelSheets.length) { downloadExcelData(); return; }
+  let csv = Papa.unparse(cleanedData);
+  let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement('a');
+  a.href = url;
+  a.download = 'cleaned_crm_data.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
+// ===== P4: Issue Report (separate from analyzeData) =====
+let globalIssues = [];
+
+function buildIssueReport() {
+  globalIssues = [];
+  const validRows = rawData.filter(r => !isBlankRow(r));
+  const blankRows = rawData.length - validRows.length;
+
+  if (blankRows > 0) {
+    globalIssues.push({
+      Customer_ID: '(BLANK ROWS)', Customer_Name: '-', Row_Number: 'Multiple',
+      Column_Name: 'Entire Row', Original_Value: blankRows + ' empty rows',
+      Issue_Detected: 'Fully blank rows detected',
+      Recommended_Correction: 'Removed automatically during cleaning', Status: 'Automatic'
+    });
+  }
+
+  const seen = new Set();
+  validRows.forEach((row, idx) => {
+    const rowNum = idx + 2;
+    const idKey = headers.find(h => h.toLowerCase().includes('id')) || 'Customer_ID';
+    const fnKey = headers.find(h => h.toLowerCase().includes('first')) || 'First_Name';
+    const lnKey = headers.find(h => h.toLowerCase().includes('last')) || 'Last_Name';
+    const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
+    const fullName = (String(row[fnKey] ?? '').trim() + ' ' + String(row[lnKey] ?? '').trim()).trim() || '(blank)';
+    const countryKey = headers.find(h => h.toLowerCase().includes('country'));
+    const countryVal = countryKey ? row[countryKey] : '';
+
+    headers.forEach(key => {
+      const value = String(row[key] ?? '').trim();
+      const kl = key.toLowerCase();
+
+      if (!value) {
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: '', Issue_Detected: 'Missing value', Recommended_Correction: 'Fill manually (do not guess)', Status: 'Manual Review' });
+      } else if (kl.includes('email') && !isValidEmail(value)) {
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid email format', Recommended_Correction: 'Correct email manually', Status: 'Manual Review' });
+      } else if (kl.includes('phone') && !isValidPhone(value)) {
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid phone number', Recommended_Correction: 'Verify and correct phone manually (7-15 digits)', Status: 'Manual Review' });
+      } else if (kl.includes('phone') && isValidPhone(value) && getPhoneCountryMismatch(value, countryVal)) {
+        const expCode = COUNTRY_CODE_MAP[String(countryVal ?? '').trim().toLowerCase()] || 'country code';
+        globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Phone does not match ' + countryVal + ' dialing code', Recommended_Correction: 'Expected prefix ' + expCode + ' for ' + countryVal + ' or update Country', Status: 'Manual Review' });
+      } else if (kl.includes('date')) {
+        const dRes = analyzeDateValue(value);
+        if (dRes === 'invalid') {
+          globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid date', Recommended_Correction: 'Verify original date manually (invalid calendar date)', Status: 'Manual Review' });
+        } else if (dRes === 'ambiguous' || dRes === 'non_iso') {
+          globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: dRes === 'ambiguous' ? 'Ambiguous date' : 'Non-ISO date', Recommended_Correction: dRes === 'non_iso' ? 'Can standardize to YYYY-MM-DD' : 'Ambiguous date - manual review needed', Status: dRes === 'non_iso' ? 'Automatic' : 'Manual Review' });
         }
-    </script>
+      }
+    });
+
+    const key = getRowKey(row);
+    if (seen.has(key)) {
+      globalIssues.push({ Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: 'Entire Row', Original_Value: 'Duplicate record', Issue_Detected: 'Duplicate row detected', Recommended_Correction: 'Removed automatically during cleaning', Status: 'Automatic' });
+    } else {
+      seen.add(key);
+    }
+  });
+  renderIssues();
+}
+
+function renderIssues() {
+  const container = document.getElementById('issueContainer');
+  if (!container) return;
+  if (!globalIssues.length) {
+    container.innerHTML = '<div class="p-8 text-center text-slate-500 italic">No issues detected.</div>';
+    return;
+  }
+  const cols = Object.keys(globalIssues[0]);
+  let html = '<table class="w-full text-left border-collapse"><thead class="bg-slate-900 sticky top-0 text-slate-400 border-b border-slate-800"><tr>';
+  cols.forEach(c => { html += '<th class="p-3 font-semibold">' + c.replace(/_/g, ' ') + '</th>'; });
+  html += '</tr></thead><tbody class="divide-y divide-slate-900">';
+  globalIssues.slice(0, 200).forEach(it => {
+    html += '<tr class="hover:bg-slate-900/50">';
+    cols.forEach(c => {
+      let val = it[c]; if (val === null || val === undefined || val === '') val = '(empty)';
+      let cls = 'p-3 whitespace-nowrap ';
+      if (c === 'Status' && val === 'Manual Review') cls += 'text-amber-400 font-semibold';
+      if (c === 'Status' && val === 'Automatic') cls += 'text-emerald-400 font-semibold';
+      if (c === 'Issue_Detected') cls += 'text-red-300';
+      html += '<td class="' + cls + '">' + val + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+function downloadErrorReport() {
+  if (!globalIssues.length) return;
+  const csv = Papa.unparse(globalIssues);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'clean_crm_error_report.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+document.getElementById('downloadErrorBtn').addEventListener('click', () => {
+  if (globalIssues.length) downloadErrorReport();
+  else alert('No issues to download.');
+});
+
+
+
+// ===== P5: Multi-Sheet Excel Cleaning + Download =====
+function cleanExcelData() {
+  const sheets = window.excelSheets || [];
+  window.cleanedSheets = [];
+  let totalCleaned = 0;
+
+  sheets.forEach(function(sheet) {
+    const sheetHeaders = sheet.headers;
+    const sheetData = sheet.data;
+    const seen = new Set();
+    const result = [];
+
+    sheetData.forEach(function(row) {
+      if (sheetHeaders.every(function(h) { return String(row[h] ?? '').trim() === ''; })) return;
+      const normalizedRow = {};
+      sheetHeaders.forEach(function(h) { normalizedRow[h] = normalizeValue(row[h], h); });
+      const key = JSON.stringify(sheetHeaders.map(function(h) { return normalizedRow[h]; }));
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(normalizedRow);
+      }
+    });
+
+    window.cleanedSheets.push({ name: sheet.name, headers: sheetHeaders, data: result });
+    totalCleaned += result.length;
+  });
+
+  cleanedData = window.cleanedSheets[0].data;
+
+  document.getElementById('rowCount').innerText = totalCleaned;
+  document.getElementById('dupCount').innerText = '0';
+  document.getElementById('blankRowCount').innerText = '0';
+
+  cleanBtn.disabled = true;
+  cleanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = false;
+  downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+  renderTable(window.cleanedSheets[0].data);
+
+  const status = document.getElementById('uploadStatus');
+  const summaryStr = window.cleanedSheets.map(function(sh) { return sh.name + ': ' + sh.data.length; }).join(' | ');
+  status.innerText = 'Cleaning complete (multi-sheet): ' + summaryStr;
+  status.className = 'text-xs text-emerald-400 mt-2';
+}
+
+function downloadExcelData() {
+  if (!window.cleanedSheets || !window.cleanedSheets.length) return;
+  const wb = XLSX.utils.book_new();
+  window.cleanedSheets.forEach(function(sheet) {
+    const headers = sheet.headers;
+    const data = sheet.data;
+    const dateColIdx = {};
+    headers.forEach(function(h, i) {
+      if (h.toLowerCase().includes('date')) dateColIdx[i] = true;
+    });
+    const aoa = [headers];
+    data.forEach(function(row) {
+      const r = headers.map(function(h) {
+        const v = row[h];
+        if (dateColIdx[headers.indexOf(h)] && v && /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim())) {
+          const parts = String(v).trim().split('-');
+          return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+        return v;
+      });
+      aoa.push(r);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
+    Object.keys(dateColIdx).forEach(function(colIdx) {
+      const colLetter = XLSX.utils.encode_col(colIdx);
+      for (let R = 1; R < aoa.length; R++) {
+        const cellAddr = colLetter + (R + 1);
+        if (ws[cellAddr] && ws[cellAddr].v instanceof Date) {
+          ws[cellAddr].t = 'd';
+          ws[cellAddr].z = 'yyyy-mm-dd';
+        }
+      }
+    });
+    const shName = sheet.name.substring(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, shName);
+  });
+  XLSX.writeFile(wb, 'cleaned_crm_data.xlsx', { cellDates: true });
+}
+
+
+
+// ===== P5: Multi-Sheet Excel Issue Report =====
+function buildExcelIssueReport() {
+  globalIssues = [];
+  const sheets = window.excelSheets || [];
+
+  sheets.forEach(function(sheet) {
+    const sheetName = sheet.name;
+    const sheetHeaders = sheet.headers;
+    const sheetData = sheet.data;
+
+    // Trailing blank row pop (consistent with analyzeExcelData)
+    if (sheetData.length > 0) {
+      const lastRow = sheetData[sheetData.length - 1];
+      const isLastBlank = sheetHeaders.every(function(h) { return String(lastRow[h] ?? '').trim() === ''; });
+      if (isLastBlank) sheetData.pop();
+    }
+
+    const validRows = sheetData.filter(function(row) {
+      return !sheetHeaders.every(function(h) { return String(row[h] ?? '').trim() === ''; });
+    });
+    const blankRows = sheetData.length - validRows.length;
+
+    // Blank row summary per sheet
+    if (blankRows > 0) {
+      globalIssues.push({
+        Sheet_Name: sheetName,
+        Customer_ID: '(BLANK ROWS)',
+        Customer_Name: '-',
+        Row_Number: 'Multiple',
+        Column_Name: 'Entire Row',
+        Original_Value: blankRows + ' empty rows',
+        Issue_Detected: 'Fully blank rows detected',
+        Recommended_Correction: 'Removed automatically during cleaning',
+        Status: 'Automatic'
+      });
+    }
+
+    const seen = new Set();
+    validRows.forEach(function(row, idx) {
+      const rowNum = idx + 2; // original row number (1-based, header = 1)
+      const idKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('id'); }) || 'Customer_ID';
+      const fnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('first'); }) || 'First_Name';
+      const lnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('last'); }) || 'Last_Name';
+      const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
+      const fullName = (String(row[fnKey] ?? '').trim() + ' ' + String(row[lnKey] ?? '').trim()).trim() || '(blank)';
+      const countryKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('country'); });
+      const countryVal = countryKey ? row[countryKey] : '';
+
+      sheetHeaders.forEach(function(key) {
+        const value = String(row[key] ?? '').trim();
+        const kl = key.toLowerCase();
+
+        if (!value) {
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: '', Issue_Detected: 'Missing value', Recommended_Correction: 'Fill manually (do not guess)', Status: 'Manual Review' });
+        } else if (kl.includes('email') && !isValidEmail(value)) {
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid email format', Recommended_Correction: 'Correct email manually', Status: 'Manual Review' });
+        } else if (kl.includes('phone') && !isValidPhone(value)) {
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid phone number', Recommended_Correction: 'Verify and correct phone manually (7-15 digits)', Status: 'Manual Review' });
+        } else if (kl.includes('phone') && isValidPhone(value) && getPhoneCountryMismatch(value, countryVal)) {
+          const expCode = COUNTRY_CODE_MAP[String(countryVal ?? '').trim().toLowerCase()] || 'country code';
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Phone does not match ' + countryVal + ' dialing code', Recommended_Correction: 'Expected prefix ' + expCode + ' for ' + countryVal + ' or update Country', Status: 'Manual Review' });
+        } else if (kl.includes('date')) {
+          const dRes = analyzeDateValue(value);
+          if (dRes === 'invalid') {
+            globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid date', Recommended_Correction: 'Verify original date manually (invalid calendar date)', Status: 'Manual Review' });
+          } else if (dRes === 'ambiguous' || dRes === 'non_iso') {
+            globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: dRes === 'ambiguous' ? 'Ambiguous date' : 'Non-ISO date', Recommended_Correction: dRes === 'non_iso' ? 'Can standardize to YYYY-MM-DD' : 'Ambiguous date - manual review needed', Status: dRes === 'non_iso' ? 'Automatic' : 'Manual Review' });
+          }
+        }
+      });
+
+      const key = JSON.stringify(sheetHeaders.map(function(h) { return String(row[h] ?? '').trim(); }));
+      if (seen.has(key)) {
+        globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: 'Entire Row', Original_Value: 'Duplicate record', Issue_Detected: 'Duplicate row detected', Recommended_Correction: 'Removed automatically during cleaning', Status: 'Automatic' });
+      } else {
+        seen.add(key);
+      }
+    });
+  });
+
+  renderIssues();
+}
+
+// Override: analyzeExcelData ke end me buildExcelIssueReport call karo
+
+</script>
 </body>
 </html>
