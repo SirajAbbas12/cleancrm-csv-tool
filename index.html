@@ -826,9 +826,36 @@ function downloadExcelData() {
   if (!window.cleanedSheets || !window.cleanedSheets.length) return;
   const wb = XLSX.utils.book_new();
   window.cleanedSheets.forEach(function(sheet) {
-    // Convert data with headers as columns
-    const ws = XLSX.utils.json_to_sheet(sheet.data, { header: sheet.headers });
-    // Sheet name max 31 chars
+    const headers = sheet.headers;
+    const data = sheet.data;
+    const dateColIdx = {};
+    headers.forEach(function(h, i) {
+      if (h.toLowerCase().includes('date')) dateColIdx[i] = true;
+    });
+    const aoa = [headers];
+    data.forEach(function(row) {
+      const r = headers.map(function(h) {
+        const v = row[h];
+        if (dateColIdx[headers.indexOf(h)] && v && /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim())) {
+          const parts = String(v).trim().split('-');
+          return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+        return v;
+      });
+      aoa.push(r);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    // Apply date number format for date columns
+    Object.keys(dateColIdx).forEach(function(colIdx) {
+      const colLetter = XLSX.utils.encode_col(colIdx);
+      for (let R = 1; R < aoa.length; R++) {
+        const cellAddr = colLetter + (R + 1);
+        if (ws[cellAddr] && ws[cellAddr].v instanceof Date) {
+          ws[cellAddr].t = 'd';
+          ws[cellAddr].z = 'yyyy-mm-dd';
+        }
+      }
+    });
     const shName = sheet.name.substring(0, 31);
     XLSX.utils.book_append_sheet(wb, ws, shName);
   });
