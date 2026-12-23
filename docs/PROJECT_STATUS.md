@@ -3,9 +3,10 @@
 Branch: clean-v2
 
 Completed:
-- P1 CSV Cleaning (9d33431) PASS
-- P2 Phone Cleaning (3561d9f) PASS
-- P3 Date Cleaning (7176364) PASS
-- P4 Error Reporting (NEW) PASS
+- P1 CSV Cleaning PASS
+- P2 Phone Cleaning PASS
+- P3 Date Cleaning PASS
+- P4 Error Reporting PASS
+- P5 Excel Support PASS (multi-sheet, Excel dates, Sheet_Name column)
 
-Next: P5 Excel Support
+Next: P6 Advanced Duplicate Detection

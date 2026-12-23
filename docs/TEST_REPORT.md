@@ -1,8 +1,6 @@
 # CleanCRM - Test Report
 
-Test file: cleancrm_500_contacts_p2_p4_test.csv
+Test files: P5 XLSX (2 sheets: Contacts_Main 120, VIP_Contacts 30)
 
-P1: 510 rows, 10 dup, 21 missing, 9 invalid emails, 5 blank -> cleaned 500
-P2: 5 invalid phones, 10 mismatch -> preserved
-P3: 5 invalid dates, 21 ambiguous -> preserved, non-ISO standardized
-P4: 8-col error report CSV with Customer_ID, Name, Row_Number, Column, Original, Issue, Correction, Status
+P1-P4: All PASS (CSV path)
+P5: 2 sheets preserved, 150 total records, 7 duplicates removed, Excel dates proper, Sheet_Name column in error report
