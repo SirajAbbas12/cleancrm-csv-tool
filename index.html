@@ -6,6 +6,7 @@
 <title>CleanCRM – CSV Cleaning Tool</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-indigo-500 selection:text-white">
 
@@ -43,7 +44,7 @@
     </div>
 
     <label for="csvFile" class="block cursor-pointer border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-6 text-center bg-slate-950/40 transition-all">
-      <input type="file" id="csvFile" accept=".csv" class="hidden">
+      <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" class="hidden">
       <div class="flex flex-col items-center justify-center space-y-2">
         <div class="p-3 bg-slate-800 rounded-full text-slate-300">
           <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
@@ -343,6 +344,102 @@ function analyzeData() {
   const eb = document.getElementById('downloadErrorBtn'); if (eb) { eb.disabled = false; eb.classList.remove('opacity-50', 'cursor-not-allowed'); }
 }
 
+function analyzeExcelData() {
+  const sheets = window.excelSheets || [];
+  let totalRows = 0, totalDup = 0, totalMissing = 0, totalInvalidEmail = 0;
+  let totalBlank = 0, totalInvalidPhone = 0, totalMismatch = 0;
+  let totalInvalidDate = 0, totalAmbiguousDate = 0;
+  const perSheet = [];
+
+  sheets.forEach(function(sheet) {
+    const sheetHeaders = sheet.headers;
+    const sheetData = sheet.data;
+
+    // Trailing blank row pop (if any)
+    if (sheetData.length > 0) {
+      const lastRow = sheetData[sheetData.length - 1];
+      const isLastBlank = sheetHeaders.every(function(h) { return String(lastRow[h] ?? '').trim() === ''; });
+      if (isLastBlank) sheetData.pop();
+    }
+
+    const validRows = sheetData.filter(function(row) {
+      return !sheetHeaders.every(function(h) { return String(row[h] ?? '').trim() === ''; });
+    });
+    const blankRows = sheetData.length - validRows.length;
+
+    let missingCells = 0, invalidEmails = 0, invalidPhones = 0, mismatchPhones = 0;
+    let invalidDates = 0, ambiguousDates = 0;
+    const seen = new Set();
+    let duplicates = 0;
+
+    validRows.forEach(function(row) {
+      sheetHeaders.forEach(function(key) {
+        const value = String(row[key] ?? '').trim();
+        const kl = key.toLowerCase();
+        if (!value) missingCells++;
+        if (kl.includes('email') && value && !isValidEmail(value)) invalidEmails++;
+        if (kl.includes('phone') && value && !isValidPhone(value)) invalidPhones++;
+        if (kl.includes('phone') && value && isValidPhone(value)) {
+          const countryKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('country'); });
+          const countryVal = countryKey ? row[countryKey] : '';
+          if (getPhoneCountryMismatch(value, countryVal)) mismatchPhones++;
+        }
+        if (kl.includes('date') && value) {
+          const dRes = analyzeDateValue(value);
+          if (dRes === 'invalid') invalidDates++;
+          else if (dRes === 'ambiguous' || dRes === 'non_iso') ambiguousDates++;
+        }
+      });
+      const rowKey = JSON.stringify(sheetHeaders.map(function(h) { return String(row[h] ?? '').trim(); }));
+      if (seen.has(rowKey)) duplicates++;
+      else seen.add(rowKey);
+    });
+
+    totalRows += validRows.length;
+    totalDup += duplicates;
+    totalMissing += missingCells;
+    totalInvalidEmail += invalidEmails;
+    totalBlank += blankRows;
+    totalInvalidPhone += invalidPhones;
+    totalMismatch += mismatchPhones;
+    totalInvalidDate += invalidDates;
+    totalAmbiguousDate += ambiguousDates;
+
+    perSheet.push({ name: sheet.name, rows: validRows.length, blank: blankRows, dup: duplicates });
+  });
+
+  document.getElementById('rowCount').innerText = totalRows;
+  document.getElementById('dupCount').innerText = totalDup;
+  document.getElementById('missingCount').innerText = totalMissing;
+  document.getElementById('invalidEmailCount').innerText = totalInvalidEmail;
+  document.getElementById('blankRowCount').innerText = totalBlank;
+  document.getElementById('invalidPhoneCount').innerText = totalInvalidPhone;
+  document.getElementById('mismatchPhoneCount').innerText = totalMismatch;
+  document.getElementById('invalidDateCount').innerText = totalInvalidDate;
+  document.getElementById('ambiguousDateCount').innerText = totalAmbiguousDate;
+
+  cleanBtn.disabled = false;
+  cleanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = true;
+  downloadBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+  const status = document.getElementById('uploadStatus');
+  const summaryStr = perSheet.map(function(sh) { return sh.name + ': ' + sh.rows + ' rows (' + sh.blank + ' blank)'; }).join(' | ');
+  status.innerText = 'Analysis complete (multi-sheet): ' + summaryStr;
+  status.className = 'text-xs text-emerald-400 mt-2';
+
+  const firstSheet = sheets[0];
+  const firstValid = firstSheet.data.filter(function(row) {
+    return !firstSheet.headers.every(function(h) { return String(row[h] ?? '').trim() === ''; });
+  });
+  renderTable(firstValid);
+
+  if (typeof buildExcelIssueReport === 'function') buildExcelIssueReport();
+  const eb = document.getElementById('downloadErrorBtn');
+  if (eb) { eb.disabled = false; eb.classList.remove('opacity-50', 'cursor-not-allowed'); }
+}
+
+
 function renderTable(data) {
   const container = document.getElementById('tableContainer');
   if (!data.length) {
@@ -382,7 +479,74 @@ function renderTable(data) {
   container.innerHTML = html;
 }
 
+function handleExcelFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array', cellDates: true });
+      window.excelSheets = [];
+      wb.SheetNames.forEach(function(sheetName) {
+        const sheet = wb.Sheets[sheetName];
+        if (!sheet || !sheet['!ref']) return;
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        const rows = [];
+        for (let R = range.s.r; R <= range.e.r; R++) {
+          const row = [];
+          for (let C = range.s.c; C <= range.e.c; C++) {
+            const cell = sheet[XLSX.utils.encode_cell({ r: R, c: C })];
+            let v = '';
+            if (cell) {
+              if (cell.t === 'd' && cell.v instanceof Date) {
+                const d = cell.v;
+                v = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+              } else if (cell.v !== undefined && cell.v !== null) {
+                v = String(cell.v);
+              }
+            }
+            row.push(v);
+          }
+          rows.push(row);
+        }
+        if (rows.length < 2) return;
+        const sheetHeaders = rows[0].map(function(h) { return String(h).trim(); });
+        const sheetData = rows.slice(1).map(function(r) {
+          const obj = {};
+          sheetHeaders.forEach(function(h, i) { obj[h] = r[i] !== undefined ? r[i] : ''; });
+          return obj;
+        });
+        window.excelSheets.push({ name: sheetName, headers: sheetHeaders, data: sheetData });
+      });
+      if (!window.excelSheets.length) {
+        uploadStatus.innerText = '⚠️ No valid worksheets found.';
+        uploadStatus.className = 'text-xs text-amber-400 mt-2';
+        return;
+      }
+      // Naya Excel path (alag function)
+      if (typeof analyzeExcelData === 'function') {
+        analyzeExcelData();
+      } else {
+        // Fallback: pehli sheet ko main data set karke purana analyzeData chalao
+        headers = window.excelSheets[0].headers;
+        rawData = window.excelSheets[0].data;
+        cleanedData = rawData.slice();
+        analyzeData();
+      }
+      const summary = window.excelSheets.map(function(sh) {
+        return sh.name + ': ' + sh.data.length + ' rows';
+      }).join(' | ');
+      uploadStatus.innerText = '✅ Excel loaded! ' + summary;
+      uploadStatus.className = 'text-xs text-emerald-400 mt-2';
+    } catch (err) {
+      uploadStatus.innerText = '❌ Excel error: ' + err.message;
+      uploadStatus.className = 'text-xs text-red-400 mt-2';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
 function handleFile(file) {
+  if (/\.xlsx?$/i.test(file.name)) { handleExcelFile(file); return; }
   if (!file) return;
   fileInfo.innerText = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
   uploadStatus.innerText = '⏳ Processing your CSV file...';
@@ -459,6 +623,7 @@ resetBtn.addEventListener('click', () => {
 });
 
 cleanBtn.addEventListener('click', () => {
+  if (window.excelSheets && window.excelSheets.length) { cleanExcelData(); return; }
   const seen = new Set();
   const result = [];
 
@@ -491,6 +656,7 @@ cleanBtn.addEventListener('click', () => {
 });
 
 downloadBtn.addEventListener('click', () => {
+  if (window.excelSheets && window.excelSheets.length) { downloadExcelData(); return; }
   let csv = Papa.unparse(cleanedData);
   let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   let url = URL.createObjectURL(blob);
@@ -607,6 +773,154 @@ document.getElementById('downloadErrorBtn').addEventListener('click', () => {
   if (globalIssues.length) downloadErrorReport();
   else alert('No issues to download.');
 });
+
+
+
+// ===== P5: Multi-Sheet Excel Cleaning + Download =====
+function cleanExcelData() {
+  const sheets = window.excelSheets || [];
+  window.cleanedSheets = [];
+  let totalCleaned = 0;
+
+  sheets.forEach(function(sheet) {
+    const sheetHeaders = sheet.headers;
+    const sheetData = sheet.data;
+    const seen = new Set();
+    const result = [];
+
+    sheetData.forEach(function(row) {
+      if (sheetHeaders.every(function(h) { return String(row[h] ?? '').trim() === ''; })) return;
+      const normalizedRow = {};
+      sheetHeaders.forEach(function(h) { normalizedRow[h] = normalizeValue(row[h], h); });
+      const key = JSON.stringify(sheetHeaders.map(function(h) { return normalizedRow[h]; }));
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(normalizedRow);
+      }
+    });
+
+    window.cleanedSheets.push({ name: sheet.name, headers: sheetHeaders, data: result });
+    totalCleaned += result.length;
+  });
+
+  cleanedData = window.cleanedSheets[0].data;
+
+  document.getElementById('rowCount').innerText = totalCleaned;
+  document.getElementById('dupCount').innerText = '0';
+  document.getElementById('blankRowCount').innerText = '0';
+
+  cleanBtn.disabled = true;
+  cleanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  downloadBtn.disabled = false;
+  downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+  renderTable(window.cleanedSheets[0].data);
+
+  const status = document.getElementById('uploadStatus');
+  const summaryStr = window.cleanedSheets.map(function(sh) { return sh.name + ': ' + sh.data.length; }).join(' | ');
+  status.innerText = 'Cleaning complete (multi-sheet): ' + summaryStr;
+  status.className = 'text-xs text-emerald-400 mt-2';
+}
+
+function downloadExcelData() {
+  if (!window.cleanedSheets || !window.cleanedSheets.length) return;
+  const wb = XLSX.utils.book_new();
+  window.cleanedSheets.forEach(function(sheet) {
+    // Convert data with headers as columns
+    const ws = XLSX.utils.json_to_sheet(sheet.data, { header: sheet.headers });
+    // Sheet name max 31 chars
+    const shName = sheet.name.substring(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, shName);
+  });
+  XLSX.writeFile(wb, 'cleaned_crm_data.xlsx');
+}
+
+
+
+// ===== P5: Multi-Sheet Excel Issue Report =====
+function buildExcelIssueReport() {
+  globalIssues = [];
+  const sheets = window.excelSheets || [];
+
+  sheets.forEach(function(sheet) {
+    const sheetName = sheet.name;
+    const sheetHeaders = sheet.headers;
+    const sheetData = sheet.data;
+
+    // Trailing blank row pop (consistent with analyzeExcelData)
+    if (sheetData.length > 0) {
+      const lastRow = sheetData[sheetData.length - 1];
+      const isLastBlank = sheetHeaders.every(function(h) { return String(lastRow[h] ?? '').trim() === ''; });
+      if (isLastBlank) sheetData.pop();
+    }
+
+    const validRows = sheetData.filter(function(row) {
+      return !sheetHeaders.every(function(h) { return String(row[h] ?? '').trim() === ''; });
+    });
+    const blankRows = sheetData.length - validRows.length;
+
+    // Blank row summary per sheet
+    if (blankRows > 0) {
+      globalIssues.push({
+        Sheet_Name: sheetName,
+        Customer_ID: '(BLANK ROWS)',
+        Customer_Name: '-',
+        Row_Number: 'Multiple',
+        Column_Name: 'Entire Row',
+        Original_Value: blankRows + ' empty rows',
+        Issue_Detected: 'Fully blank rows detected',
+        Recommended_Correction: 'Removed automatically during cleaning',
+        Status: 'Automatic'
+      });
+    }
+
+    const seen = new Set();
+    validRows.forEach(function(row, idx) {
+      const rowNum = idx + 2; // original row number (1-based, header = 1)
+      const idKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('id'); }) || 'Customer_ID';
+      const fnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('first'); }) || 'First_Name';
+      const lnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('last'); }) || 'Last_Name';
+      const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
+      const fullName = (String(row[fnKey] ?? '').trim() + ' ' + String(row[lnKey] ?? '').trim()).trim() || '(blank)';
+      const countryKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('country'); });
+      const countryVal = countryKey ? row[countryKey] : '';
+
+      sheetHeaders.forEach(function(key) {
+        const value = String(row[key] ?? '').trim();
+        const kl = key.toLowerCase();
+
+        if (!value) {
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: '', Issue_Detected: 'Missing value', Recommended_Correction: 'Fill manually (do not guess)', Status: 'Manual Review' });
+        } else if (kl.includes('email') && !isValidEmail(value)) {
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid email format', Recommended_Correction: 'Correct email manually', Status: 'Manual Review' });
+        } else if (kl.includes('phone') && !isValidPhone(value)) {
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid phone number', Recommended_Correction: 'Verify and correct phone manually (7-15 digits)', Status: 'Manual Review' });
+        } else if (kl.includes('phone') && isValidPhone(value) && getPhoneCountryMismatch(value, countryVal)) {
+          const expCode = COUNTRY_CODE_MAP[String(countryVal ?? '').trim().toLowerCase()] || 'country code';
+          globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Phone does not match ' + countryVal + ' dialing code', Recommended_Correction: 'Expected prefix ' + expCode + ' for ' + countryVal + ' or update Country', Status: 'Manual Review' });
+        } else if (kl.includes('date')) {
+          const dRes = analyzeDateValue(value);
+          if (dRes === 'invalid') {
+            globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: 'Invalid date', Recommended_Correction: 'Verify original date manually (invalid calendar date)', Status: 'Manual Review' });
+          } else if (dRes === 'ambiguous' || dRes === 'non_iso') {
+            globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: key, Original_Value: value, Issue_Detected: dRes === 'ambiguous' ? 'Ambiguous date' : 'Non-ISO date', Recommended_Correction: dRes === 'non_iso' ? 'Can standardize to YYYY-MM-DD' : 'Ambiguous date - manual review needed', Status: dRes === 'non_iso' ? 'Automatic' : 'Manual Review' });
+          }
+        }
+      });
+
+      const key = JSON.stringify(sheetHeaders.map(function(h) { return String(row[h] ?? '').trim(); }));
+      if (seen.has(key)) {
+        globalIssues.push({ Sheet_Name: sheetName, Customer_ID: custId, Customer_Name: fullName, Row_Number: rowNum, Column_Name: 'Entire Row', Original_Value: 'Duplicate record', Issue_Detected: 'Duplicate row detected', Recommended_Correction: 'Removed automatically during cleaning', Status: 'Automatic' });
+      } else {
+        seen.add(key);
+      }
+    });
+  });
+
+  renderIssues();
+}
+
+// Override: analyzeExcelData ke end me buildExcelIssueReport call karo
 
 </script>
 </body>
