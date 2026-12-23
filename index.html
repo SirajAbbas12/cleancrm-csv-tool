@@ -844,8 +844,7 @@ function downloadExcelData() {
       });
       aoa.push(r);
     });
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    // Apply date number format for date columns
+    const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
     Object.keys(dateColIdx).forEach(function(colIdx) {
       const colLetter = XLSX.utils.encode_col(colIdx);
       for (let R = 1; R < aoa.length; R++) {
@@ -859,7 +858,7 @@ function downloadExcelData() {
     const shName = sheet.name.substring(0, 31);
     XLSX.utils.book_append_sheet(wb, ws, shName);
   });
-  XLSX.writeFile(wb, 'cleaned_crm_data.xlsx');
+  XLSX.writeFile(wb, 'cleaned_crm_data.xlsx', { cellDates: true });
 }
 
 
