@@ -447,6 +447,7 @@ function analyzeExcelData() {
   const firstValid = firstSheet.data.filter(function(row) {
     return !firstSheet.headers.every(function(h) { return String(row[h] ?? '').trim() === ''; });
   });
+  headers = firstSheet.headers;
   renderTable(firstValid);
 
   if (typeof buildExcelIssueReport === 'function') buildExcelIssueReport();
@@ -704,10 +705,19 @@ function buildIssueReport() {
   validRows.forEach((row, idx) => {
     const rowNum = idx + 2;
     const idKey = headers.find(h => h.toLowerCase().includes('id')) || 'Customer_ID';
-    const fnKey = headers.find(h => h.toLowerCase().includes('first')) || 'First_Name';
-    const lnKey = headers.find(h => h.toLowerCase().includes('last')) || 'Last_Name';
-    const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
-    const fullName = (String(row[fnKey] ?? '').trim() + ' ' + String(row[lnKey] ?? '').trim()).trim() || '(blank)';
+      const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
+      const nameKey = headers.find(h => h.toLowerCase() === 'name');
+      let fullName = '(blank)';
+      if (nameKey && row[nameKey] && String(row[nameKey]).trim()) {
+        fullName = String(row[nameKey]).trim();
+      } else {
+        const fnKey = headers.find(h => h.toLowerCase().includes('first'));
+        const lnKey = headers.find(h => h.toLowerCase().includes('last'));
+        const fnVal = fnKey ? String(row[fnKey] ?? '').trim() : '';
+        const lnVal = lnKey ? String(row[lnKey] ?? '').trim() : '';
+        const combined = (fnVal + ' ' + lnVal).trim();
+        if (combined) fullName = combined;
+      }
     const countryKey = headers.find(h => h.toLowerCase().includes('country'));
     const countryVal = countryKey ? row[countryKey] : '';
 
@@ -930,10 +940,20 @@ function buildExcelIssueReport() {
     validRows.forEach(function(row, idx) {
       const rowNum = idx + 2; // original row number (1-based, header = 1)
       const idKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('id'); }) || 'Customer_ID';
-      const fnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('first'); }) || 'First_Name';
-      const lnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('last'); }) || 'Last_Name';
       const custId = row[idKey] ? String(row[idKey]).trim() : '(blank)';
-      const fullName = (String(row[fnKey] ?? '').trim() + ' ' + String(row[lnKey] ?? '').trim()).trim() || '(blank)';
+      // Name detection: prefer 'Name' column, else combine First_Name + Last_Name
+      const nameKey = sheetHeaders.find(function(h) { return h.toLowerCase() === 'name'; });
+      let fullName = '(blank)';
+      if (nameKey && row[nameKey] && String(row[nameKey]).trim()) {
+        fullName = String(row[nameKey]).trim();
+      } else {
+        const fnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('first'); });
+        const lnKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('last'); });
+        const fnVal = fnKey ? String(row[fnKey] ?? '').trim() : '';
+        const lnVal = lnKey ? String(row[lnKey] ?? '').trim() : '';
+        const combined = (fnVal + ' ' + lnVal).trim();
+        if (combined) fullName = combined;
+      }
       const countryKey = sheetHeaders.find(function(h) { return h.toLowerCase().includes('country'); });
       const countryVal = countryKey ? row[countryKey] : '';
 
