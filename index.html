@@ -1038,20 +1038,41 @@ function renderEditTable() {
   const container = document.getElementById('editTableContainer');
   const countEl = document.getElementById('finalCount');
   if (!container) return;
+
+  const isExcel = window.editedSheets && window.editedSheets.length > 0;
   
-  const data = window.editedSheets && window.editedSheets.length 
-    ? window.editedSheets[0].data 
-    : editedData;
-  const hdrs = window.editedSheets && window.editedSheets.length 
-    ? window.editedSheets[0].headers 
-    : headers;
+  // Sheet tabs (Excel only)
+  let tabsHtml = '';
+  if (isExcel) {
+    if (typeof window.editSheetIdx === 'undefined') window.editSheetIdx = 0;
+    tabsHtml = '<div class="mb-3 flex flex-wrap gap-2">';
+    window.editedSheets.forEach(function(sh, idx) {
+      const active = idx === window.editSheetIdx;
+      tabsHtml += '<button onclick="switchEditSheet(' + idx + ')" class="px-3 py-1.5 text-xs rounded-lg ' + (active ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700') + '">' + sh.name + ' (' + sh.data.length + ')</button>';
+    });
+    tabsHtml += '</div>';
+  }
+  
+  // Current sheet data
+  let data, hdrs, sheetLabel;
+  if (isExcel) {
+    const sh = window.editedSheets[window.editSheetIdx] || window.editedSheets[0];
+    data = sh.data;
+    hdrs = sh.headers;
+    sheetLabel = sh.name;
+  } else {
+    data = editedData;
+    hdrs = headers;
+    sheetLabel = 'CSV';
+  }
   
   if (!data || !data.length) {
-    container.innerHTML = '<div class="p-8 text-center text-slate-500 italic">Clean the data first to enable editing.</div>';
+    container.innerHTML = tabsHtml + '<div class="p-8 text-center text-slate-500 italic">Clean the data first to enable editing.</div>';
     if (countEl) countEl.textContent = '';
     return;
   }
   
+  // Search filter
   let visible = data;
   if (editSearchVal) {
     const q = editSearchVal.toLowerCase();
@@ -1060,14 +1081,25 @@ function renderEditTable() {
     });
   }
   
-  if (countEl) countEl.textContent = 'Final: ' + data.length + ' records' + (editSearchVal ? ' (' + visible.length + ' visible)' : '');
+  // Total count (all sheets)
+  let totalCount = 0;
+  if (isExcel) {
+    window.editedSheets.forEach(function(sh) { totalCount += sh.data.length; });
+  } else {
+    totalCount = data.length;
+  }
   
-  let html = '<table class="w-full text-left border-collapse"><thead class="bg-slate-900 sticky top-0 text-slate-400 border-b border-slate-800"><tr><th class="p-2 font-semibold w-8"></th>';
+  if (countEl) {
+    countEl.textContent = 'Final: ' + totalCount + ' records' + (isExcel ? ' (2 sheets)' : '') + (editSearchVal ? ' (' + visible.length + ' visible in ' + sheetLabel + ')' : '');
+  }
+  
+  // Build table with actual data indices
+  let html = tabsHtml + '<table class="w-full text-left border-collapse"><thead class="bg-slate-900 sticky top-0 text-slate-400 border-b border-slate-800"><tr><th class="p-2 font-semibold w-8"></th>';
   hdrs.forEach(function(h) { html += '<th class="p-2 font-semibold">' + h + '</th>'; });
   html += '</tr></thead><tbody class="divide-y divide-slate-900">';
   
-  visible.forEach(function(row) {
-    const rowIdx = data.indexOf(row);
+  data.forEach(function(row, rowIdx) {
+    if (editSearchVal && visible.indexOf(row) === -1) return;
     html += '<tr class="hover:bg-slate-900/50">';
     html += '<td class="p-2"><button onclick="deleteEditRow(' + rowIdx + ')" class="text-red-400 hover:text-red-300 text-xs" title="Delete row">×</button></td>';
     hdrs.forEach(function(h) {
@@ -1080,26 +1112,38 @@ function renderEditTable() {
   container.innerHTML = html;
 }
 
+function switchEditSheet(idx) {
+  window.editSheetIdx = idx;
+  editSearchVal = '';
+  const si = document.getElementById('editSearch');
+  if (si) si.value = '';
+  renderEditTable();
+}
+window.switchEditSheet = switchEditSheet;
+
 function updateEditCell(rowIdx, colName, newVal) {
-  const data = window.editedSheets && window.editedSheets.length 
-    ? window.editedSheets[0].data 
+  const isExcel = window.editedSheets && window.editedSheets.length > 0;
+  const data = isExcel 
+    ? window.editedSheets[window.editSheetIdx || 0].data 
     : editedData;
   if (!data || !data[rowIdx]) return;
   if (String(data[rowIdx][colName] ?? '') === String(newVal ?? '')) return;
   data[rowIdx][colName] = newVal;
-  editedData = data;
+  if (!isExcel) editedData = data;
 }
 
 function deleteEditRow(rowIdx) {
-  if (!confirm('Delete this record?')) return;
-  const data = window.editedSheets && window.editedSheets.length 
-    ? window.editedSheets[0].data 
+  const isExcel = window.editedSheets && window.editedSheets.length > 0;
+  const data = isExcel 
+    ? window.editedSheets[window.editSheetIdx || 0].data 
     : editedData;
-  if (!data || !data[rowIdx]) return;
+  if (!data || rowIdx < 0 || rowIdx >= data.length) return;
   data.splice(rowIdx, 1);
-  editedData = data;
+  if (!isExcel) editedData = data;
   renderEditTable();
 }
+window.deleteEditRow = deleteEditRow;
+window.deleteEditRow = deleteEditRow;
 
 function resetEdits() {
   if (window.cleanedSheets && window.cleanedSheets.length) {
@@ -1111,6 +1155,7 @@ function resetEdits() {
       };
     });
     editedData = window.editedSheets[0].data;
+    window.editSheetIdx = 0;
   } else if (typeof cleanedData !== 'undefined' && cleanedData.length) {
     editedData = cleanedData.map(function(r) { return Object.assign({}, r); });
   }
@@ -1119,6 +1164,7 @@ function resetEdits() {
   if (si) si.value = '';
   renderEditTable();
 }
+window.resetEdits = resetEdits;
 
 document.addEventListener('DOMContentLoaded', function() {
   const si = document.getElementById('editSearch');
