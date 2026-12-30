@@ -160,7 +160,7 @@
     </div>
     <div class="mb-4 flex flex-wrap gap-3">
       <input id="editSearch" type="text" placeholder="Search records..." class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 flex-1 min-w-[150px]">
-      <button id="resetEditsBtn" class="px-3 py-2 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg">Reset Edits</button>
+      <button id="resetEditsBtn" onclick="resetEdits()" class="px-3 py-2 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg">Reset Edits</button>
     </div>
     <div id="editTableContainer" class="border border-slate-800 rounded-xl overflow-x-auto max-h-96 bg-slate-950/60 text-xs">
       <div class="p-8 text-center text-slate-500 italic">Clean the data first to enable editing.</div>
@@ -673,7 +673,7 @@ cleanBtn.addEventListener('click', () => {
   });
 
   cleanedData = result;
-  editedData = cleanedData.slice();
+  editedData = cleanedData.map(function(r) { return Object.assign({}, r); });
   document.getElementById('rowCount').innerText = cleanedData.length;
   document.getElementById('dupCount').innerText = '0';
   document.getElementById('blankRowCount').innerText = '0';
@@ -1085,7 +1085,7 @@ function updateEditCell(rowIdx, colName, newVal) {
     ? window.editedSheets[0].data 
     : editedData;
   if (!data || !data[rowIdx]) return;
-  if (data[rowIdx][colName] === newVal) return;
+  if (String(data[rowIdx][colName] ?? '') === String(newVal ?? '')) return;
   data[rowIdx][colName] = newVal;
   editedData = data;
 }
@@ -1102,14 +1102,17 @@ function deleteEditRow(rowIdx) {
 }
 
 function resetEdits() {
-  if (!confirm('Reset all manual edits?')) return;
   if (window.cleanedSheets && window.cleanedSheets.length) {
     window.editedSheets = window.cleanedSheets.map(function(sh) {
-      return { name: sh.name, headers: sh.headers, data: sh.data.map(function(r) { return Object.assign({}, r); }) };
+      return {
+        name: sh.name,
+        headers: sh.headers.slice(),
+        data: sh.data.map(function(r) { return Object.assign({}, r); })
+      };
     });
     editedData = window.editedSheets[0].data;
-  } else {
-    editedData = cleanedData.slice();
+  } else if (typeof cleanedData !== 'undefined' && cleanedData.length) {
+    editedData = cleanedData.map(function(r) { return Object.assign({}, r); });
   }
   editSearchVal = '';
   const si = document.getElementById('editSearch');
